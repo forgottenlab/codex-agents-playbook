@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Strict routes GitHub operations to the Git review module and development network diagnostics to the execution module in both Codex and Grok. The shared rules cover tool choice, authorization, remote write verification and private network settings.
+
 - The ChatGPT companion now checks current product support and account-visible choices when recommending a specific Codex model, and qualifies recommendations when evidence is unavailable.
 - Clarified template rendering, Codex instruction discovery, and instruction authority in both customization guides.
 - Distinguished installation profiles from task routing in both READMEs and recorded limited owner-observed runtime smoke checks in paired-workflow documentation.

@@ -14,8 +14,8 @@ Resolve the paths below **relative to this rule file**. Before the corresponding
 
 | Task | Companion file |
 |---|---|
-| Repository inspection, workspace choice or uncertain routing | `../playbook/modules/execution.md` |
-| Reviewing Git changes, staging or commits | `../playbook/modules/git-safety.md` |
+| Repository-aware work, workspace choice, development environment diagnostics, network troubleshooting or uncertain routing | `../playbook/modules/execution.md` |
+| Reviewing Git changes, staging, commits or GitHub operations (issues, PRs, reviews, Actions and releases) | `../playbook/modules/git-safety.md` |
 | Editing, tests, compatibility or public docs | `../playbook/modules/verification.md` |
 | Durable context, initialization, planning or recovery | `../playbook/modules/context.md` |
 | Non-trivial, staged or continuing work | `../playbook/modules/history.md` |
