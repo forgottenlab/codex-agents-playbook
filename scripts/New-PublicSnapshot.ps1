@@ -62,8 +62,8 @@ do not automatically import files or register Skills.
 
 | Module | When to read |
 |---|---|
-| [execution.md](execution.md) | Repository-aware work, workspace choice or uncertain routing |
-| [git-safety.md](git-safety.md) | Reviewing Git changes, staging or commits |
+| [execution.md](execution.md) | Repository-aware work, workspace choice, development environment diagnostics, network troubleshooting or uncertain routing |
+| [git-safety.md](git-safety.md) | Reviewing Git changes, staging, commits or GitHub operations (issues, PRs, reviews, Actions and releases) |
 | [verification.md](verification.md) | Editing, testing, compatibility or public documentation |
 | [context.md](context.md) | Durable context, long-lived projects, initialization or recovery |
 | [history.md](history.md) | Non-trivial, staged, risky or continuing work; available-session archive |

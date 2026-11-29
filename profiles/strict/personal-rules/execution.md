@@ -1,6 +1,6 @@
 # Execution and workspace
 
-Applies: repository-aware work, workspace choice, or uncertain execution routing.
+Applies: repository-aware work, workspace choice, development environment diagnostics, network troubleshooting or uncertain routing.
 Load before that work. Prerequisite: the entry AGENTS.md; no module-to-module imports.
 
 ## Workspace placement
@@ -47,6 +47,28 @@ both modes work reliably.
 For mixed tasks, separate deterministic setup when practical: give the prerequisite
 to the user, inspect returned output only if needed, then perform repository-aware
 work. Do not split mechanically when that harms safety, reproducibility or validation.
+
+## Development environment and network troubleshooting
+
+Inherit the operator's development and network settings. Check what the failing
+process can actually use. Interactive PowerShell, Codex Desktop, child processes,
+sandboxes and other CLIs can have different environments. A working browser does
+not establish Git or gh connectivity.
+
+Start with the smallest read-only checks in the affected context. Distinguish local
+connectivity, DNS, TCP/TLS, HTTP responses, API authentication, repository permissions
+and application errors. Report the layer supported by evidence. A transport failure
+alone cannot establish an authentication, permission or project defect.
+
+Do not set a proxy automatically or prepend proxy variables to every command.
+Leave system proxies, TUN, DNS, routes, firewall, WinHTTP, PowerShell profiles,
+user or system environment variables, global Git proxy settings and other persistent
+network settings intact. If a change is necessary, present the evidence, affected
+scope and reversible procedure, and obtain authorization before applying it.
+
+Keep credentials, tokens, authorization headers and credential-bearing proxy URIs
+out of diagnostics. Keep private proxy addresses, listening ports, topology and
+server addresses out of public rules, source, issues and pull requests.
 
 ## Efficient inspection
 

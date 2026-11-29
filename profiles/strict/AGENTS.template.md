@@ -92,8 +92,8 @@ does not count as loading a module.
 
 | Before / when | Read |
 |---|---|
-| Repository-aware work; choosing project directories; ambiguous routing | [execution.md](personal-rules/execution.md) |
-| Git staging, commits, or assessing Git changes | [git-safety.md](personal-rules/git-safety.md) |
+| Repository-aware work, workspace choice, development environment diagnostics, network troubleshooting or uncertain routing | [execution.md](personal-rules/execution.md) |
+| Reviewing Git changes, staging, commits or GitHub operations (issues, PRs, reviews, Actions and releases) | [git-safety.md](personal-rules/git-safety.md) |
 | Editing, testing, compatibility claims, public documentation | [verification.md](personal-rules/verification.md) |
 | New long-lived project or persistent automation; project context, planning, initialization or recovery | [context.md](personal-rules/context.md) |
 | Non-trivial / staged / risky / long-running task or available-session archive | [history.md](personal-rules/history.md) |
