@@ -98,7 +98,20 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
   -Client Grok -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
 ```
 
-移除 `-WhatIf` 后执行安装。可用 `-TargetDirectory` 指定夹具或其他 Grok home，省略时先读取 `GROK_HOME`，再回退到用户的 `.grok` 目录。Grok 原生发现 `rules/playbook-entry.md`，七份详细模块位于 `playbook/modules/`，由入口提示按需读取。Skills、信任设置及用户自己的规则单独管理。每次有变更的安装都会在规则目录外记录恢复批次。详见[冲突与批次恢复](docs/CUSTOMIZATION.zh-CN.md#grok-strict-更新与恢复)。
+移除 `-WhatIf` 后执行安装。可用 `-TargetDirectory` 指定夹具或其他 Grok home，省略时先读取 `GROK_HOME`，再回退到用户的 `.grok` 目录。Grok 原生发现 `rules/playbook-entry.md`，七份详细模块位于 `playbook/modules/`，由入口提示按需读取。Skills、信任设置及用户自己的规则单独管理。此安装器不管理 Grok Build 的 `skills/`。每次有变更的安装都会在规则目录外记录恢复批次。详见[冲突与批次恢复](docs/CUSTOMIZATION.zh-CN.md#grok-strict-更新与恢复)。
+
+## 安装 Grok Bot 技能
+
+Grok Bot 没有 `~/.grok` 规则文件。`-Client GrokBot` 使用同一套 Strict 模块和私有设置，渲染名为 `playbook-strict` 的技能包：入口 `SKILL.md`，以及 `modules/` 中的七个配套文件。模块保持独立，只在入口路由表触发时读取。公开模板继续保留 `{{WORKSPACE_ROOT}}`、`{{PROJECTS_DIR}}`、`{{PREFERRED_LANGUAGE}}` 等占位符。
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client GrokBot -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+去掉 `-WhatIf` 后写入技能包。`-TargetDirectory` 是技能库根目录，也就是应当包含 `playbook-strict/` 的那一层，不是技能文件夹本身。省略时先读取 `GROK_BOT_SKILLS`，再回退到 `~/agent-data/workflows`。在 Grok Bot 的计算机上，技能库通常就是该路径；当主目录为 `/home/box` 时，对应 `/home/box/agent-data/workflows`。库目录不同时请传入 `-TargetDirectory`。
+
+在应当读取该技能的计算机上运行安装器，会直接写入技能包。在其他机器上安装时，把渲染后的 `playbook-strict` 目录复制到技能库，并在产品未列出时启用这个私人技能。不要提交渲染后的技能包，也不要在运行时从本仓库拉取模块。此导出不创建例行任务，也不在正在运行的机器人里安装常驻行为。恢复沿用 Grok 的批次命令，并加上 `-Client GrokBot`。详见[技能包说明](docs/CUSTOMIZATION.zh-CN.md#grok-bot-技能包)。
 
 ## 💬 复制 ChatGPT 指令
 
@@ -166,7 +179,7 @@ pwsh -NoProfile -File .\scripts\Test-Repository.ps1
 
 验证套件解析 `.ps1` / `.psm1`，扫描公开文件，检查已记录占位符、配套模块、ChatGPT 长度和相对文件链接，然后在被忽略的 `.local/validation-*` 中验证安装与生成流程。测试夹具保留供审查。测试不会安装实际全局规则或访问远程服务。
 
-一致性结论是记录在[配套工作流](docs/PAIRED-WORKFLOW.zh-CN.md)中的人工判断，自动检查不能证明模型遵守规则。Windows 夹具覆盖了 Grok 安装中断及批次恢复。外部链接可用性、ChatGPT 界面行为、Codex 安装中断及其他文件系统故障仍在此项验证范围之外。
+一致性结论是记录在[配套工作流](docs/PAIRED-WORKFLOW.zh-CN.md)中的人工判断，自动检查不能证明模型遵守规则。Windows 夹具覆盖了 Grok 与 Grok Bot 的安装中断及批次恢复。同一夹具还会在各平台渲染 Grok Bot 技能包，并检查其路由、占位符、隐私和批次恢复。外部链接可用性、ChatGPT 界面行为、Grok Bot 产品界面、Codex 安装中断及其他文件系统故障仍在此项验证范围之外。
 
 ## 🧱 仓库结构
 
@@ -176,6 +189,7 @@ codex-agents-playbook/
 ├─ README.md / README.zh-CN.md
 ├─ profiles/
 │  ├─ grok/strict/playbook-entry.md  # Grok 原生入口
+│  ├─ grok-bot/strict/SKILL.md       # Grok Bot 技能入口
 │  ├─ minimal/AGENTS.template.md
 │  ├─ standard/AGENTS.template.md
 │  └─ strict/

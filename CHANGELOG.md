@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added a Grok Bot Strict skill export named `playbook-strict`. `-Client GrokBot` renders the shared Strict modules and a skill entry from private settings. Public templates keep placeholders. Codex remains the default client.
 - Added explicit Grok Build Strict installation, with one native rule, seven on-demand companions, conflict checks and batch recovery. Codex remains the default client.
 
 - Source-derived, directly copyable ChatGPT companion with a 5000-character budget.
