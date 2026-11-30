@@ -85,7 +85,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 默认目标为 `%USERPROFILE%\.codex\AGENTS.md`。其他位置通过 `-TargetPath` 指定包含父目录的路径。安装器在修改目标前验证完整渲染文件包，拒绝残留占位符。Strict 安装入口及同级 `personal-rules/` 下八份配套文件。所有将被替换的已有文件先使用同一个“时间戳加随机后缀”备份，备份失败则终止安装，其他文件保留。写入按顺序进行，不具备事务性；应将受影响入口与模块的备份一起保留，安装中断后恢复该组文件。避免并发安装，不要绕过正式流程直接覆盖。
 
-同一份设置文件也可渲染 Grok Build（`-Client Grok`）和 Grok Bot 技能包（`-Client GrokBot`）。渲染后的 Grok home 与 `playbook-strict` 目录包含私人路径，不要放入公开仓库。公开档位继续保留占位符。写入前请使用 `-WhatIf` 和明确目标进行预览。
+同一份设置文件也可渲染 Grok Build（`-Client Grok`）和 Grok Bot 技能包（`-Client GrokBot`）。渲染后的 Grok home 与 `playbook-strict` 目录包含私人路径，不要提交到公开仓库。公开模板保留占位符。写入前使用 `-WhatIf`，并指定明确目标进行预览。
 
 ## 6. 从本机源文件生成公开快照
 

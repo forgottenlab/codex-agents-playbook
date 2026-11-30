@@ -87,7 +87,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 The default target is `%USERPROFILE%\.codex\AGENTS.md`. For another location, pass `-TargetPath` including a parent directory. The installer validates the entire rendered package and rejects unresolved placeholders before modifying targets. Strict installs the entry and eight supporting files under sibling `personal-rules/`. Every existing file being replaced is backed up with a common timestamp-and-random suffix before any install write; backup failure stops installation. Unrelated files are retained. Writes are sequential, not transactional: keep the affected entry/module backups together and restore that set after an interrupted install. Avoid concurrent installs; do not bypass the supported flow with direct overwrites.
 
-The same settings file renders Grok Build (`-Client Grok`) and the Grok Bot skill pack (`-Client GrokBot`). Rendered Grok homes and `playbook-strict` directories contain private paths. Keep them out of the public repository. Public profiles retain placeholders. Preview with `-WhatIf` and an explicit target before writing.
+The same settings file renders Grok Build (`-Client Grok`) and the Grok Bot skill pack (`-Client GrokBot`). Rendered Grok homes and `playbook-strict` directories contain private paths. Do not commit them to the public repository. Public templates retain placeholders. Preview with `-WhatIf` and an explicit target before writing.
 
 ## 6. Generate a public snapshot from the private source
 
