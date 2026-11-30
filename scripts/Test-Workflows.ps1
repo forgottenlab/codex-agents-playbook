@@ -217,5 +217,167 @@ Assert-True (-not (Test-Path $Entry) -and @(Get-ChildItem (Join-Path $GrokRoot '
 foreach ($File in $Keep) { Assert-True ((Get-Content (Join-Path $GrokRoot $File) -Raw) -ceq "fixture $File") "Changed unrelated Grok file: $File" }
 Write-Host 'Grok Strict workflow passed: routes, content, guards, preview, repeat install, backups and batch recovery.'
 
-Write-Host 'Workflow checks passed: initialization, three profiles, module/entry backups, unrelated-file preservation, WhatIf, strict round-trip, empty/over-budget ChatGPT, secret rejection, placeholders, private-value rejection and relative paths with spaces.'
+# Grok Bot installs the same Strict modules as a skill pack, not as a Grok home.
+$BotRoot = Join-Path $Fixture 'Grok Bot home'
+$BotArgs = @('-Client','GrokBot','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$BotRoot)
+$SkillEntry = Join-Path $BotRoot 'playbook-strict/SKILL.md'
+$BotBackups = Join-Path $BotRoot 'playbook-recovery'
+$BotExecution = Join-Path $BotRoot 'playbook-strict/modules/execution.md'
+$TemplateEntry = Join-Path $Fixture 'profiles/grok-bot/strict/SKILL.md'
+$TemplateModule = Join-Path $Fixture 'profiles/strict/personal-rules/execution.md'
+$TemplateEntryHash = (Get-FileHash $TemplateEntry).Hash
+$TemplateModuleHash = (Get-FileHash $TemplateModule).Hash
+$ExampleSettings = Join-Path $Fixture 'examples/user-settings.example.psd1'
+$ExampleHash = (Get-FileHash $ExampleSettings).Hash
+Invoke-Fixture $Installer ($BotArgs + '-WhatIf') | Out-Null
+Assert-True (-not (Test-Path $BotRoot)) 'Grok Bot WhatIf created its skills root.'
+foreach ($BadProfile in @('minimal','standard')) {
+    Invoke-Fixture $Installer @('-Client','GrokBot','-Profile',$BadProfile,'-SettingsPath',$Settings,'-TargetDirectory',$BotRoot) -ExpectFailure | Out-Null
+}
+Invoke-Fixture $Installer ($BotArgs + @('-TargetPath',$SkillEntry)) -ExpectFailure | Out-Null
+Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-TargetDirectory',$BotRoot) -ExpectFailure | Out-Null
+$SourceModule = Join-Path $Fixture 'profiles/strict/personal-rules/handoff.md'
+Rename-Item -LiteralPath $SourceModule -NewName 'handoff.held'
+Invoke-Fixture $Installer $BotArgs -ExpectFailure | Out-Null
+Rename-Item -LiteralPath (Join-Path (Split-Path $SourceModule) 'handoff.held') -NewName 'handoff.md'
+$OriginalBody = [IO.File]::ReadAllText($SourceModule)
+[IO.File]::AppendAllText($SourceModule, '{{MISSING_SETTING}}')
+Invoke-Fixture $Installer $BotArgs -ExpectFailure | Out-Null
+[IO.File]::WriteAllText($SourceModule, $OriginalBody)
+Assert-True (-not (Test-Path $BotRoot)) 'Rejected Grok Bot package created output.'
+Assert-True ((Get-FileHash $TemplateEntry).Hash -eq $TemplateEntryHash) 'Rejected Grok Bot package rewrote the skill template.'
+
+$Keep = @('other-skill/SKILL.md','notes.md')
+foreach ($File in $Keep) {
+    $Path = Join-Path $BotRoot $File
+    [IO.Directory]::CreateDirectory((Split-Path $Path)) | Out-Null
+    [IO.File]::WriteAllText($Path, "fixture $File")
+}
+[IO.Directory]::CreateDirectory((Split-Path $SkillEntry)) | Out-Null
+[IO.File]::WriteAllText($SkillEntry, 'user-owned skill')
+Invoke-Fixture $Installer ($BotArgs + '-Force') -ExpectFailure | Out-Null
+Assert-True ((Get-Content $SkillEntry -Raw) -eq 'user-owned skill' -and -not (Test-Path $BotBackups)) 'Conflict backed up or replaced a user skill.'
+Rename-Item -LiteralPath $SkillEntry -NewName 'held.txt'
+if ($IsWindows) {
+    $Outside = Join-Path $Fixture 'bot-outside'
+    [IO.Directory]::CreateDirectory($Outside) | Out-Null
+    $LinkedHome = Join-Path $Fixture 'bot-linked'
+    [IO.Directory]::CreateDirectory($LinkedHome) | Out-Null
+    New-Item -ItemType Junction -Path (Join-Path $LinkedHome 'playbook-strict') -Target $Outside | Out-Null
+    Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$LinkedHome) -ExpectFailure | Out-Null
+    Assert-True (@(Get-ChildItem $Outside).Count -eq 0) 'Grok Bot traversed a linked directory.'
+}
+else {
+    $Outside = Join-Path $Fixture 'bot-outside'
+    [IO.Directory]::CreateDirectory($Outside) | Out-Null
+    $LinkedHome = Join-Path $Fixture 'bot-linked'
+    [IO.Directory]::CreateDirectory($LinkedHome) | Out-Null
+    New-Item -ItemType SymbolicLink -Path (Join-Path $LinkedHome 'playbook-strict') -Target $Outside | Out-Null
+    Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$LinkedHome) -ExpectFailure | Out-Null
+    Assert-True (@(Get-ChildItem $Outside -Force).Count -eq 0) 'Grok Bot traversed a linked directory.'
+}
+Invoke-Fixture $Installer $BotArgs | Out-Null
+$Batch = @(Get-ChildItem -LiteralPath $BotBackups -Directory)
+Assert-True ($Batch.Count -eq 1) 'First Grok Bot installation did not record its batch.'
+$FirstBatch = $Batch[0].Name
+Assert-True (-not (Test-Path (Join-Path $BotBackups "$FirstBatch/SKILL.md"))) 'Recovery batch is itself a skill entry.'
+$EntryBody = Get-Content $SkillEntry -Raw
+$PrivateRoot = Join-Path $Fixture 'private-root'
+foreach ($Name in @('execution','git-safety','verification','context','history','recovery','handoff')) {
+    $Relative = "modules/$Name.md"
+    $InstalledBody = Get-Content (Join-Path (Split-Path $SkillEntry) $Relative) -Raw
+    $CodexBody = Get-Content (Join-Path $Fixture ".local/personal-rules/$Name.md") -Raw
+    Assert-True ($EntryBody.Contains($Relative) -and $InstalledBody.StartsWith($CodexBody, [StringComparison]::Ordinal)) "Incomplete Grok Bot companion: $Name"
+    Assert-True ($InstalledBody -notmatch '\{\{[A-Z0-9_]+\}\}') "Unresolved placeholder in installed $Name"
+}
+Assert-True ($EntryBody.Contains('name: playbook-strict') -and $EntryBody.Contains('Use Simplified Chinese')) 'Skill entry was not rendered.'
+Assert-True ($EntryBody.Contains('execution agent is Grok Bot') -and $EntryBody.Contains('cannot lock the UI model picker')) 'Skill entry lost its client section.'
+Assert-True ($EntryBody -notmatch '# Execution and workspace') 'Skill entry inlined a module.'
+Assert-True ((Get-Content $BotExecution -Raw).Contains($PrivateRoot)) 'Installed module did not receive private settings.'
+Assert-True ((Get-Content (Join-Path $BotRoot 'playbook-strict/held.txt') -Raw) -eq 'user-owned skill') 'User skill draft was removed.'
+Assert-True (@(Get-ChildItem (Join-Path $BotRoot 'playbook-strict') -File).Count -eq 2) 'Extra files installed beside SKILL.md.'
+Assert-True (@(Get-ChildItem (Join-Path $BotRoot 'playbook-strict/modules') -File).Count -eq 7) 'Wrong Grok Bot module inventory.'
+Assert-True (-not (Test-Path (Join-Path $BotRoot 'rules/playbook-entry.md'))) 'Grok Bot wrote a Grok Build rule.'
+$Safety = Invoke-Fixture 'Test-PublicSafety.ps1' @('-Path',$BotExecution,'-SettingsPath',$Settings) -ExpectFailure
+Assert-True (-not $Safety.Contains($PrivateRoot)) 'Installed-skill safety failure printed the private path.'
+Invoke-Fixture 'Test-PublicSafety.ps1' @('-Path',$TemplateModule,'-SettingsPath',$Settings) | Out-Null
+Assert-True ((Get-FileHash $TemplateEntry).Hash -eq $TemplateEntryHash -and (Get-FileHash $TemplateModule).Hash -eq $TemplateModuleHash) 'Install wrote back into public templates.'
+Invoke-Fixture 'Restore-GrokAgents.ps1' @('-TargetDirectory',$BotRoot,'-Batch',$FirstBatch) -ExpectFailure | Out-Null
+Assert-True ((Get-Content $SkillEntry -Raw) -ceq $EntryBody) 'Grok Build restore changed the Grok Bot skill.'
+$OldTime = (Get-Item $SkillEntry).LastWriteTimeUtc
+Invoke-Fixture $Installer $BotArgs | Out-Null
+Assert-True ((Get-Item $SkillEntry).LastWriteTimeUtc -eq $OldTime -and @(Get-ChildItem $BotBackups).Count -eq 1) 'Identical Grok Bot reinstall wrote files.'
+
+$UpdateArgs = @('-Client','GrokBot','-Profile','strict','-SettingsPath',$ChangedSettings,'-TargetDirectory',$BotRoot)
+$OldHash = (Get-FileHash $BotExecution).Hash
+Invoke-Fixture $Installer ($UpdateArgs + '-WhatIf') | Out-Null
+Assert-True ((Get-FileHash $BotExecution).Hash -eq $OldHash -and @(Get-ChildItem $BotBackups).Count -eq 1) 'Grok Bot update preview wrote files.'
+if ($IsWindows) {
+    $Lock = [IO.File]::Open($SkillEntry, 'Open','Read','Read')
+    try { $Failure = Invoke-Fixture $Installer $UpdateArgs -ExpectFailure }
+    finally { $Lock.Dispose() }
+    Assert-True ($Failure.Contains('Restore-GrokAgents.ps1') -and $Failure.Contains('-Client GrokBot') -and (Get-FileHash $BotExecution).Hash -ne $OldHash) 'Missing Grok Bot partial-install recovery boundary.'
+} else { Invoke-Fixture $Installer $UpdateArgs | Out-Null }
+$UpdateBatch = Get-ChildItem $BotBackups -Directory | Where-Object Name -ne $FirstBatch
+Assert-True ((Test-Path (Join-Path $UpdateBatch.FullName 'playbook-strict__SKILL.md')) -and -not (Test-Path (Join-Path $UpdateBatch.FullName 'SKILL.md'))) 'Skill backup was stored under the skill entry name.'
+$RestoreArgs = @('-TargetDirectory',$BotRoot,'-Batch',$UpdateBatch.Name,'-Client','GrokBot')
+$ChangedHash = (Get-FileHash $BotExecution).Hash
+Invoke-Fixture 'Restore-GrokAgents.ps1' ($RestoreArgs + '-WhatIf') | Out-Null
+Assert-True ((Get-FileHash $BotExecution).Hash -eq $ChangedHash) 'Grok Bot restore preview changed a file.'
+$EditedBody = [IO.File]::ReadAllText($BotExecution)
+[IO.File]::AppendAllText($BotExecution, 'manual change')
+Invoke-Fixture 'Restore-GrokAgents.ps1' $RestoreArgs -ExpectFailure | Out-Null
+Invoke-Fixture $Installer $UpdateArgs -ExpectFailure | Out-Null
+Assert-True ((Get-Content $BotExecution -Raw).EndsWith('manual change')) 'Grok Bot manual change lost.'
+[IO.File]::WriteAllText($BotExecution, $EditedBody)
+Invoke-Fixture 'Restore-GrokAgents.ps1' $RestoreArgs | Out-Null
+Assert-True ((Get-FileHash $BotExecution).Hash -eq $OldHash -and (Get-Content $SkillEntry -Raw) -ceq $EntryBody) 'Grok Bot batch did not restore the old pack.'
+Invoke-Fixture $Installer $UpdateArgs | Out-Null
+Assert-True ((Get-Content $SkillEntry -Raw).Contains('Use French') -and (Get-Content $BotExecution -Raw).Contains('alternative-root')) 'Managed Grok Bot update did not render new settings.'
+$Latest = Get-ChildItem $BotBackups -Directory | Where-Object { $_.Name -notin @($FirstBatch,$UpdateBatch.Name) }
+Invoke-Fixture 'Restore-GrokAgents.ps1' @('-TargetDirectory',$BotRoot,'-Batch',$Latest.Name,'-Client','GrokBot') | Out-Null
+Invoke-Fixture 'Restore-GrokAgents.ps1' @('-TargetDirectory',$BotRoot,'-Batch',$FirstBatch,'-Client','GrokBot') | Out-Null
+Assert-True (-not (Test-Path $SkillEntry) -and @(Get-ChildItem (Join-Path $BotRoot 'playbook-strict/modules')).Count -eq 0) 'New Grok Bot files survived batch recovery.'
+foreach ($File in $Keep) { Assert-True ((Get-Content (Join-Path $BotRoot $File) -Raw) -ceq "fixture $File") "Changed unrelated Grok Bot file: $File" }
+
+$PreviewRoot = Join-Path $Fixture 'example preview'
+Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-SettingsPath',$ExampleSettings,'-TargetDirectory',$PreviewRoot,'-WhatIf') | Out-Null
+Assert-True (-not (Test-Path $PreviewRoot)) 'Example-settings WhatIf created a skill pack.'
+Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-SettingsPath',$ExampleSettings,'-TargetDirectory',$PreviewRoot) | Out-Null
+$PreviewExecution = Get-Content (Join-Path $PreviewRoot 'playbook-strict/modules/execution.md') -Raw
+$PreviewEntry = Get-Content (Join-Path $PreviewRoot 'playbook-strict/SKILL.md') -Raw
+Assert-True ($PreviewExecution.Contains('D:\Codex\01-Projects') -and $PreviewExecution.Contains('D:\Codex') -and $PreviewEntry.Contains('Use Simplified Chinese')) 'Example settings were not rendered into the skill pack.'
+Assert-True ($PreviewExecution -notmatch '\{\{[A-Z0-9_]+\}\}' -and $PreviewEntry -notmatch '\{\{[A-Z0-9_]+\}\}') 'Example preview left a placeholder.'
+Assert-True ($PreviewExecution -notmatch 'private-root') 'Example preview received another profile''s private root.'
+Assert-True ((Get-Content $TemplateModule -Raw).Contains('{{WORKSPACE_ROOT}}') -and (Get-Content $TemplateModule -Raw).Contains('{{PROJECTS_DIR}}')) 'Public module lost its placeholders.'
+Assert-True ((Get-Content $TemplateEntry -Raw).Contains('{{PREFERRED_LANGUAGE}}')) 'Public skill entry lost its placeholder.'
+Assert-True ((Get-FileHash $TemplateEntry).Hash -eq $TemplateEntryHash -and (Get-FileHash $TemplateModule).Hash -eq $TemplateModuleHash -and (Get-FileHash $ExampleSettings).Hash -eq $ExampleHash) 'Preview install wrote back into public files.'
+
+$SharedRoot = Join-Path $Fixture 'Grok Bot shared'
+$SharedModule = Join-Path $Fixture 'profiles/strict/personal-rules/verification.md'
+$SharedOriginal = [IO.File]::ReadAllText($SharedModule)
+[IO.File]::AppendAllText($SharedModule, "`nShared module export marker.`n")
+Invoke-Fixture $Installer @('-Client','GrokBot','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$SharedRoot) | Out-Null
+Assert-True ((Get-Content (Join-Path $SharedRoot 'playbook-strict/modules/verification.md') -Raw).Contains('Shared module export marker.')) 'Shared module edit did not reach the Grok Bot export.'
+[IO.File]::WriteAllText($SharedModule, $SharedOriginal)
+Assert-True (-not (Test-Path (Join-Path $GrokRoot 'playbook-strict'))) 'Grok Bot export wrote into the Grok home.'
+
+$EnvRoot = Join-Path $Fixture 'env skills'
+$EnvDriver = Join-Path $Fixture 'grok-bot-env.ps1'
+@"
+param([string]`$Root, [string]`$Settings, [string]`$SkillsRoot)
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+`$env:GROK_BOT_SKILLS = `$SkillsRoot
+`$env:GROK_HOME = Join-Path `$Root 'unused-grok-home'
+Set-Location -LiteralPath `$Root
+& ./scripts/Install-CodexAgents.ps1 -Client GrokBot -Profile strict -SettingsPath `$Settings
+"@ | Set-Content -LiteralPath $EnvDriver -Encoding utf8
+$EnvOutput = & $Executable -NoLogo -NoProfile -NonInteractive -File $EnvDriver -Root $Fixture -Settings $Settings -SkillsRoot $EnvRoot 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "GROK_BOT_SKILLS install failed: $EnvOutput" }
+Assert-True (Test-Path (Join-Path $EnvRoot 'playbook-strict/SKILL.md')) 'GROK_BOT_SKILLS did not receive the skill pack.'
+Assert-True (-not (Test-Path (Join-Path $Fixture 'unused-grok-home'))) 'Grok Bot install used GROK_HOME.'
+Write-Host 'Grok Bot Strict workflow passed: routes, render, privacy, preview, shared-module export, guards and batch recovery.'
+
+Write-Host 'Workflow checks passed: initialization, three profiles, module/entry backups, unrelated-file preservation, WhatIf, strict round-trip, empty/over-budget ChatGPT, secret rejection, placeholders, private-value rejection, relative paths with spaces and Grok Bot skill export.'
 Write-Host 'Fixtures retained under ignored .local/validation-*; no global installation or network operations.'

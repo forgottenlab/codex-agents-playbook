@@ -98,7 +98,20 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
   -Client Grok -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
 ```
 
-Remove `-WhatIf` to install. Set `-TargetDirectory` to select a fixture or another Grok home. Otherwise the installer reads `GROK_HOME`, then falls back to the user's `.grok` directory. Grok loads `rules/playbook-entry.md` at discovery. Its seven companion files live in `playbook/modules/` and are read on demand. Skills, trust settings and existing user rules have independent lifecycles. Each changed installation records a recovery batch outside the rules directory. See [conflicts and batch recovery](docs/CUSTOMIZATION.md#grok-strict-updates-and-recovery).
+Remove `-WhatIf` to install. Set `-TargetDirectory` to select a fixture or another Grok home. Otherwise the installer reads `GROK_HOME`, then falls back to the user's `.grok` directory. Grok loads `rules/playbook-entry.md` at discovery. Its seven companion files live in `playbook/modules/` and are read on demand. Skills, trust settings and existing user rules have independent lifecycles. This installer does not manage Grok Build `skills/`. Each changed installation records a recovery batch outside the rules directory. See [conflicts and batch recovery](docs/CUSTOMIZATION.md#grok-strict-updates-and-recovery).
+
+## Install the Grok Bot skill
+
+Grok Bot has no `~/.grok` rules file. `-Client GrokBot` renders the same Strict modules and private settings into a skill pack named `playbook-strict`: an entry `SKILL.md` plus seven companion files in `modules/`. The modules stay separate and are read only when the entry's routing table triggers them. Public templates keep placeholders such as `{{WORKSPACE_ROOT}}`, `{{PROJECTS_DIR}}` and `{{PREFERRED_LANGUAGE}}`.
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client GrokBot -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+Remove `-WhatIf` to write the pack. `-TargetDirectory` is the skills root, the directory that should contain `playbook-strict/`, not the skill folder itself. Otherwise the installer reads `GROK_BOT_SKILLS`, then `~/agent-data/workflows`. On a Grok Bot computer that library is often the same path, including `/home/box/agent-data/workflows` when that is the home directory. Pass `-TargetDirectory` when the library is elsewhere.
+
+Running the installer on the computer that should read the skill writes the pack in place. From another machine, copy the rendered `playbook-strict` directory into the library and enable the private skill if the product does not list it. Do not commit the rendered pack, and do not fetch this repository at runtime to load the modules. The export does not create a routine or install always-on behavior inside a running bot. Recovery uses the Grok batch command with `-Client GrokBot`. See [the skill pack](docs/CUSTOMIZATION.md#grok-bot-skill-pack).
 
 ## 💬 Copy the ChatGPT instructions
 
@@ -166,7 +179,7 @@ pwsh -NoProfile -File .\scripts\Test-Repository.ps1
 
 The suite parses `.ps1` and `.psm1`, scans public files, checks documented placeholders, supporting modules, ChatGPT length and relative file links, then exercises installation and generation under ignored `.local/validation-*` fixtures. Fixtures are retained for review. Tests never install global rules or contact remote services.
 
-The consistency review is a human assessment recorded in [the paired workflow](docs/PAIRED-WORKFLOW.md); automated checks do not establish model compliance. The Windows fixture exercises interrupted Grok installation and batch recovery. External link availability, ChatGPT UI behavior, interrupted Codex installation and other filesystem failures remain outside this check.
+The consistency review is a human assessment recorded in [the paired workflow](docs/PAIRED-WORKFLOW.md); automated checks do not establish model compliance. The Windows fixture exercises interrupted Grok and Grok Bot installation and batch recovery. The same fixture renders the Grok Bot skill pack and checks its routes, placeholders, privacy and batch recovery on every platform. External link availability, ChatGPT UI behavior, Grok Bot product UI, interrupted Codex installation and other filesystem failures remain outside this check.
 
 ## 🧱 Repository layout
 
@@ -176,6 +189,7 @@ codex-agents-playbook/
 ├─ README.md / README.zh-CN.md
 ├─ profiles/
 │  ├─ grok/strict/playbook-entry.md  # Grok native entry
+│  ├─ grok-bot/strict/SKILL.md       # Grok Bot skill entry
 │  ├─ minimal/AGENTS.template.md
 │  ├─ standard/AGENTS.template.md
 │  └─ strict/

@@ -3,9 +3,24 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'InstructionTools.psm1')
 
 $Modules = @('execution','git-safety','verification','context','history','recovery','handoff')
-$EntryPath = 'rules/playbook-entry.md'
-$ManagedPaths = @($Modules | ForEach-Object { "playbook/modules/$_.md" }) + $EntryPath
-$Stamp = '<!-- codex-agents-playbook/grok-strict v1 sha256:'
+
+function Get-GrokLayout {
+    param([ValidateSet('Grok','GrokBot')] [string]$Client = 'Grok')
+    $Bot = $Client -eq 'GrokBot'
+    $Entry = if ($Bot) { 'playbook-strict/SKILL.md' } else { 'rules/playbook-entry.md' }
+    $Prefix = if ($Bot) { 'playbook-strict/modules' } else { 'playbook/modules' }
+    [pscustomobject]@{
+        Client = $Client
+        EntryPath = $Entry
+        EntrySource = if ($Bot) { 'grok-bot/strict/SKILL.md' } else { 'grok/strict/playbook-entry.md' }
+        RoutePattern = if ($Bot) { '`modules/([^`]+\.md)`' } else { '`\.\./playbook/modules/([^`]+\.md)`' }
+        Stamp = if ($Bot) { '<!-- codex-agents-playbook/grok-bot-strict v1 sha256:' } else { '<!-- codex-agents-playbook/grok-strict v1 sha256:' }
+        BackupRoot = if ($Bot) { 'playbook-recovery' } else { 'playbook/backups' }
+        MutexPrefix = if ($Bot) { 'playbook-grok-bot-' } else { 'playbook-grok-' }
+        Label = if ($Bot) { 'Grok Bot Strict' } else { 'Grok Strict' }
+        Managed = @($Modules | ForEach-Object { "$Prefix/$_.md" }) + $Entry
+    }
+}
 
 function Get-TextHash([string]$Text) {
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($Text)))
@@ -42,25 +57,39 @@ function Get-CurrentHash([string]$Path) {
     if ([IO.File]::Exists($Path)) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
 }
 
-function Get-GrokPackage($ProfileRoot, $Replacements) {
+# Recovery copies must not be named SKILL.md. A skills root that discovers every
+# SKILL.md would otherwise treat a backup batch as another skill.
+function Get-GrokBackupName([string]$Client, [string]$Relative) {
+    if ($Client -eq 'Grok') { return [IO.Path]::GetFileName($Relative) }
+    return ($Relative -replace '[\\/]', '__')
+}
+
+function Get-GrokPackage($ProfileRoot, $Replacements, $Layout) {
     $Package = [ordered]@{}
-    foreach ($Relative in $ManagedPaths) {
+    foreach ($Relative in $Layout.Managed) {
         $Name = [IO.Path]::GetFileName($Relative)
-        $Source = if ($Relative -eq $EntryPath) { "grok/strict/$Name" } else { "strict/personal-rules/$Name" }
+        $Source = if ($Relative -eq $Layout.EntryPath) { $Layout.EntrySource } else { "strict/personal-rules/$Name" }
         $Template = Get-Content -LiteralPath (Join-Path $ProfileRoot $Source) -Raw
         if ([string]::IsNullOrWhiteSpace($Template)) { throw "Empty Grok package source: $Source" }
         $Body = Convert-InstructionContent -Content $Template -Replacements $Replacements
         if ($Body -match '\{\{[^{}]+\}\}') { throw "Unresolved placeholder in $Name" }
-        if ($Relative -eq $EntryPath) {
-            $Routes = @([regex]::Matches($Body, '`\.\./playbook/modules/([^`]+\.md)`') | ForEach-Object { $_.Groups[1].Value })
-            if (Compare-Object @($Modules | ForEach-Object { "$_.md" }) $Routes -CaseSensitive) { throw 'Invalid Grok routing table.' }
+        if ($Relative -eq $Layout.EntryPath) {
+            $Routes = @([regex]::Matches($Body, $Layout.RoutePattern) | ForEach-Object { $_.Groups[1].Value })
+            if (Compare-Object @($Modules | ForEach-Object { "$_.md" }) $Routes -CaseSensitive) {
+                if ($Layout.Client -eq 'Grok') { throw 'Invalid Grok routing table.' }
+                throw 'Invalid Grok Bot routing table.'
+            }
+            if ($Layout.Client -eq 'GrokBot') {
+                if ($Body -notmatch '(?m)^name:\s*playbook-strict\s*$') { throw 'Grok Bot skill name must be playbook-strict.' }
+                if ($Body -match 'personal-rules/|\.\./playbook/modules/') { throw 'Grok Bot entry must route inside the skill directory.' }
+            }
         }
-        $Package[$Relative] = "$Body$Stamp$(Get-TextHash $Body) -->`n"
+        $Package[$Relative] = "$Body$($Layout.Stamp)$(Get-TextHash $Body) -->`n"
     }
     $Package
 }
 
-function Assert-ManagedContent([string]$Path, [string]$Hash) {
+function Assert-ManagedContent([string]$Path, [string]$Hash, [string]$Stamp) {
     $Text = [IO.File]::ReadAllText($Path)
     $Offset = $Text.LastIndexOf($Stamp, [StringComparison]::Ordinal)
     if ($Offset -ge 0) {
@@ -86,9 +115,9 @@ function Set-GrokFile([string]$Path, [byte[]]$Bytes, $Before) {
     finally { [IO.File]::Delete($Temp) }
 }
 
-function Enter-GrokMutex([string]$Root) {
+function Enter-GrokMutex([string]$Root, [string]$Prefix) {
     $Key = if ($IsWindows) { $Root.ToUpperInvariant() } else { $Root }
-    $Mutex = [Threading.Mutex]::new($false, "playbook-grok-$(Get-TextHash $Key)")
+    $Mutex = [Threading.Mutex]::new($false, "$Prefix$(Get-TextHash $Key)")
     try { $Acquired = $Mutex.WaitOne(0) }
     catch [Threading.AbandonedMutexException] { $Acquired = $true }
     if (-not $Acquired) { $Mutex.Dispose(); throw "Another playbook operation is active at $Root" }
@@ -97,30 +126,36 @@ function Enter-GrokMutex([string]$Root) {
 
 function Install-GrokStrict {
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$TargetDirectory, [string]$ProfileRoot, [System.Collections.IDictionary]$Replacements)
+    param(
+        [string]$TargetDirectory,
+        [string]$ProfileRoot,
+        [System.Collections.IDictionary]$Replacements,
+        [ValidateSet('Grok','GrokBot')] [string]$Client = 'Grok'
+    )
+    $Layout = Get-GrokLayout $Client
     $Root = Resolve-GrokHome $TargetDirectory
-    $Package = Get-GrokPackage $ProfileRoot $Replacements
-    $Mutex = Enter-GrokMutex $Root
+    $Package = Get-GrokPackage $ProfileRoot $Replacements $Layout
+    $Mutex = Enter-GrokMutex $Root $Layout.MutexPrefix
     try {
         $Changes = @(foreach ($Relative in $Package.Keys) {
             $Path = Join-Path $Root $Relative
             $Before = Get-CurrentHash $Path
             $After = Get-TextHash $Package[$Relative]
             if ($Before -eq $After) { Write-Host "Unchanged $Path"; continue }
-            if ($Before) { Assert-ManagedContent $Path $Before; Write-Host "Update $Path" }
+            if ($Before) { Assert-ManagedContent $Path $Before $Layout.Stamp; Write-Host "Update $Path" }
             else { Write-Host "Create $Path" }
             [ordered]@{ Path = $Relative; Before = $Before; After = $After }
         })
         if ($Changes.Count -eq 0) { return }
         $Batch = [guid]::NewGuid().ToString('N')
-        $Directory = Join-Path $Root "playbook/backups/$Batch"
+        $Directory = Join-Path $Root "$($Layout.BackupRoot)/$Batch"
         Assert-GrokPath $Directory $true
-        if (-not $PSCmdlet.ShouldProcess($Root, "Install Grok Strict ($($Changes.Count) changed files)")) { return }
+        if (-not $PSCmdlet.ShouldProcess($Root, "Install $($Layout.Label) ($($Changes.Count) changed files)")) { return }
         # Prepare every backup and the complete journal before changing an instruction.
         [IO.Directory]::CreateDirectory($Directory) | Out-Null
         foreach ($Change in $Changes) {
             if ($Change.Before) {
-                $Backup = Join-Path $Directory ([IO.Path]::GetFileName($Change.Path))
+                $Backup = Join-Path $Directory (Get-GrokBackupName $Client $Change.Path)
                 [IO.File]::Copy((Join-Path $Root $Change.Path), $Backup)
                 if ((Get-CurrentHash $Backup) -ne $Change.Before) { throw "Backup verification failed: $Backup" }
             }
@@ -130,7 +165,11 @@ function Install-GrokStrict {
         foreach ($Change in $Changes) {
             $Path = Join-Path $Root $Change.Path
             try { Set-GrokFile $Path ([Text.Encoding]::UTF8.GetBytes($Package[$Change.Path])) $Change.Before }
-            catch { throw "Install stopped at $Path. Run Restore-GrokAgents.ps1 -TargetDirectory `"$Root`" -Batch $Batch -WhatIf. $_" }
+            catch {
+                $Hint = "Restore-GrokAgents.ps1 -TargetDirectory `"$Root`" -Batch $Batch"
+                if ($Client -eq 'GrokBot') { $Hint += ' -Client GrokBot' }
+                throw "Install stopped at $Path. Run $Hint -WhatIf. $_"
+            }
         }
     }
     finally { $Mutex.ReleaseMutex(); $Mutex.Dispose() }
@@ -138,17 +177,22 @@ function Install-GrokStrict {
 
 function Restore-GrokStrict {
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$TargetDirectory, [ValidatePattern('^[0-9a-f]{32}$')] [string]$Batch)
+    param(
+        [string]$TargetDirectory,
+        [ValidatePattern('^[0-9a-f]{32}$')] [string]$Batch,
+        [ValidateSet('Grok','GrokBot')] [string]$Client = 'Grok'
+    )
+    $Layout = Get-GrokLayout $Client
     $Root = Resolve-GrokHome $TargetDirectory
-    $Directory = Join-Path $Root "playbook/backups/$Batch"
+    $Directory = Join-Path $Root "$($Layout.BackupRoot)/$Batch"
     $Manifest = Join-Path $Directory 'manifest.json'
-    $Mutex = Enter-GrokMutex $Root
+    $Mutex = Enter-GrokMutex $Root $Layout.MutexPrefix
     try {
         Assert-GrokPath $Manifest $false
         $Changes = @(Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json)
         $Seen = @{}
         $Pending = @(foreach ($Change in $Changes) {
-            if ($Change.Path -cnotin $ManagedPaths -or $Seen.ContainsKey($Change.Path) -or
+            if ($Change.Path -cnotin $Layout.Managed -or $Seen.ContainsKey($Change.Path) -or
                 $Change.After -notmatch '^[a-f0-9]{64}$' -or
                 ($null -ne $Change.Before -and $Change.Before -notmatch '^[a-f0-9]{64}$')) { throw 'Invalid Grok backup manifest.' }
             $Seen[$Change.Path] = $true
@@ -157,17 +201,18 @@ function Restore-GrokStrict {
             if ($Current -eq $Change.Before) { continue }
             if ($Current -ne $Change.After) { throw "Recovery conflict: $Path has changed since installation." }
             if ($Change.Before) {
-                $Backup = Join-Path $Directory ([IO.Path]::GetFileName($Change.Path))
+                $Backup = Join-Path $Directory (Get-GrokBackupName $Client $Change.Path)
                 if ((Get-CurrentHash $Backup) -ne $Change.Before) { throw "Invalid backup: $Backup" }
             }
             Write-Host "Restore $Path"
             $Change
         })
-        if (-not $Pending.Count -or -not $PSCmdlet.ShouldProcess($Root, "Restore Grok batch $Batch")) { return }
+        $Action = if ($Client -eq 'GrokBot') { "Restore Grok Bot batch $Batch" } else { "Restore Grok batch $Batch" }
+        if (-not $Pending.Count -or -not $PSCmdlet.ShouldProcess($Root, $Action)) { return }
         foreach ($Change in $Pending) {
             $Path = Join-Path $Root $Change.Path
             if ($Change.Before) {
-                $Backup = Join-Path $Directory ([IO.Path]::GetFileName($Change.Path))
+                $Backup = Join-Path $Directory (Get-GrokBackupName $Client $Change.Path)
                 Set-GrokFile $Path ([IO.File]::ReadAllBytes($Backup)) $Change.After
             } else {
                 if ((Get-CurrentHash $Path) -ne $Change.After) { throw "Recovery conflict: $Path" }

@@ -14,14 +14,16 @@ foreach ($File in Get-ChildItem (Join-Path $RepoRoot 'profiles') -File -Recurse)
 }
 $Strict = Join-Path $RepoRoot 'profiles/strict/AGENTS.template.md'
 $Grok = Join-Path $RepoRoot 'profiles/grok/strict/playbook-entry.md'
+$GrokBot = Join-Path $RepoRoot 'profiles/grok-bot/strict/SKILL.md'
 $Index = Join-Path $RepoRoot 'profiles/strict/personal-rules/INDEX.md'
 # Check the actual routing rows. Mentioning a topic elsewhere cannot route a task.
-foreach ($File in @($Strict, $Grok, $Index)) {
+foreach ($File in @($Strict, $Grok, $GrokBot, $Index)) {
     foreach ($Route in @{
         'git-safety.md' = @('Git changes', 'staging', 'commits', 'GitHub', 'issues', 'PRs', 'reviews')
         'execution.md' = @('development environment', 'network troubleshooting')
     }.GetEnumerator()) {
         $Target = if ($File -eq $Grok) { "../playbook/modules/$($Route.Key)" }
+            elseif ($File -eq $GrokBot) { "modules/$($Route.Key)" }
             elseif ($File -eq $Strict) { "(personal-rules/$($Route.Key))" }
             else { "($($Route.Key))" }
         $Rows = @(Get-Content -LiteralPath $File | Where-Object { $_.StartsWith('|') -and $_.Contains($Target) })
@@ -31,6 +33,19 @@ foreach ($File in @($Strict, $Grok, $Index)) {
         }
     }
 }
+$BotEntry = Get-Content -LiteralPath $GrokBot -Raw
+if ($BotEntry -notmatch '(?m)^name:\s*playbook-strict\s*$') { throw 'Grok Bot skill name must be playbook-strict.' }
+foreach ($Phrase in @(
+    'execution agent is Grok Bot',
+    'Do not default to Auto',
+    'do not use fast unless the user explicitly asks',
+    'cannot lock the UI model picker',
+    'Do not clone or fetch the playbook repository'
+)) {
+    if ($BotEntry -notmatch [regex]::Escape($Phrase)) { throw "Grok Bot entry omits: $Phrase" }
+}
+if ($BotEntry -match 'https?://') { throw 'Grok Bot entry must not send the runtime to a remote URL.' }
+if ($BotEntry -match '# Execution and workspace') { throw 'Grok Bot entry inlines a shared module.' }
 foreach ($Name in @(Get-InstructionModuleNames -Content (Get-Content $Strict -Raw))) {
     if (-not (Test-Path -LiteralPath (Join-Path (Split-Path $Strict) "personal-rules/$Name") -PathType Leaf)) {
         throw "Missing strict module: $Name"

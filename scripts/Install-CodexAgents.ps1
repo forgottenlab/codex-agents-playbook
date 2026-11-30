@@ -4,7 +4,7 @@ param(
     [string]$SettingsPath,
     [string]$TargetPath,
     [switch]$Force,
-    [Alias('Platform')] [ValidateSet('Codex','Grok')] [string]$Client = 'Codex',
+    [Alias('Platform')] [ValidateSet('Codex','Grok','GrokBot')] [string]$Client = 'Codex',
     [ValidateNotNullOrEmpty()] [string]$TargetDirectory
 )
 
@@ -12,18 +12,27 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'InstructionTools.psm1') -Force
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-if ($Client -eq 'Grok') {
-    if ($Profile -ne 'strict') { throw 'Grok supports only -Profile strict.' }
-    if ($PSBoundParameters.ContainsKey('TargetPath')) { throw 'Use -TargetDirectory for Grok.' }
-    if ([string]::IsNullOrWhiteSpace($SettingsPath)) { throw 'Grok requires -SettingsPath.' }
+if ($Client -eq 'Grok' -or $Client -eq 'GrokBot') {
+    if ($Profile -ne 'strict') { throw "$Client supports only -Profile strict." }
+    if ($PSBoundParameters.ContainsKey('TargetPath')) { throw "Use -TargetDirectory for $Client." }
+    if ([string]::IsNullOrWhiteSpace($SettingsPath)) { throw "$Client requires -SettingsPath." }
     if (-not $PSBoundParameters.ContainsKey('TargetDirectory')) {
-        $TargetDirectory = $env:GROK_HOME
-        if ([string]::IsNullOrWhiteSpace($TargetDirectory)) { $TargetDirectory = Join-Path $HOME '.grok' }
+        if ($Client -eq 'GrokBot') {
+            # Skills root, not the playbook-strict folder. The pack is written beneath it.
+            $TargetDirectory = $env:GROK_BOT_SKILLS
+            if ([string]::IsNullOrWhiteSpace($TargetDirectory)) {
+                $TargetDirectory = Join-Path (Join-Path $HOME 'agent-data') 'workflows'
+            }
+        }
+        else {
+            $TargetDirectory = $env:GROK_HOME
+            if ([string]::IsNullOrWhiteSpace($TargetDirectory)) { $TargetDirectory = Join-Path $HOME '.grok' }
+        }
     }
     Import-Module (Join-Path $PSScriptRoot 'GrokInstaller.psm1') -Force
     $Preview = @{ WhatIf = $WhatIfPreference }
     if ($PSBoundParameters.ContainsKey('Confirm')) { $Preview.Confirm = $PSBoundParameters['Confirm'] }
-    Install-GrokStrict -TargetDirectory $TargetDirectory -ProfileRoot (Join-Path $RepoRoot 'profiles') `
+    Install-GrokStrict -Client $Client -TargetDirectory $TargetDirectory -ProfileRoot (Join-Path $RepoRoot 'profiles') `
         -Replacements (Get-InstructionReplacements -SettingsPath $SettingsPath) @Preview
     return
 }

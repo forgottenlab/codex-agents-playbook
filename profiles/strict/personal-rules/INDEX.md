@@ -18,5 +18,5 @@ do not automatically import files or register Skills.
 Load the entry first, then only triggered modules. Modules do not recursively import
 one another. History data contracts and handoff validation fields are not imports.
 Complex tasks can require several modules; splitting files does not guarantee fewer
-tokens for every task. Authorization remains in the entry. Skills conversion and
-a deployment pipeline would require a separate task.
+tokens for every task. Authorization remains in the entry. Grok Build and Grok Bot
+export these seven modules beside a client entry and do not merge them into that entry.
