@@ -40,22 +40,22 @@ Minimal、Standard、Strict 是**互斥选择的安装档位**，不是同时生
 
 ## Grok Bot 技能包
 
-使用同一个安装器，参数为 `-Client GrokBot -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 是技能库根目录，也就是应当包含 `playbook-strict/` 的那一层。它不是 Codex 的 `-TargetPath`，也不是技能文件夹本身。Grok Bot 不支持 Minimal、Standard 或项目级安装。Bootstrap 和初始化脚本仍针对 Codex。
+安装器使用 `-Client GrokBot -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 指定技能库根目录，也就是应当包含 `playbook-strict/` 的目录，而不是技能文件夹本身；`-TargetPath` 指定 Codex 入口文件。Grok Bot 暂不支持 Minimal、Standard 或项目级安装。Bootstrap 和初始化脚本仍针对 Codex。
 
-公开入口是 `profiles/grok-bot/strict/SKILL.md`。安装器用私有设置渲染该入口以及 `profiles/strict/personal-rules/` 中的七个共享文件，检查全部七条路由，然后写入 `playbook-strict/SKILL.md` 和 `playbook-strict/modules/`。每条路径相对于 `SKILL.md`。模块保持为独立文件，只在入口触发时读取。缺少必需模块时，停止依赖该模块的工作。修改共享模块会同时影响以后的 Codex Strict、Grok Build 和 Grok Bot 渲染结果。私人值保存在设置文件中。公开模板继续保留占位符。
+安装器使用私有设置渲染公开技能入口及七个共享 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `playbook-strict/SKILL.md`。七份详细模块位于 `modules/`，由入口提示按需读取。缺少必需模块时，停止依赖该模块的工作。定制工作流时可修改检出目录中的 Grok Bot 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict 与 Grok Build 产物。私人值保存在设置文件中。公开模板保留占位符。
 
-Grok Build 把 `rules/playbook-entry.md` 和 `playbook/modules/` 写入 Grok home。Grok Bot 写入技能包，因为它没有 `~/.grok` 规则文件。入口说明如何把共享模块理解为 Grok Bot 的职责，并包含模型选择：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast；助手不能锁定界面上的模型选择器。
+Grok Build 把 `rules/playbook-entry.md` 和 `playbook/modules/` 写入 Grok home。Grok Bot 写入上述技能包，因为它没有 `~/.grok` 规则文件。共享模块仍沿用 Codex Strict 的表述。模块把工作交给 Codex 时，由 Grok Bot 完成。入口另说明模型选择：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast。助手不能锁定界面中的模型选择器。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
   -Client GrokBot -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
 ```
 
-省略 `-TargetDirectory` 时先读取 `GROK_BOT_SKILLS`，再回退到 `~/agent-data/workflows`。在 Grok Bot 的计算机上，技能库通常就是该路径；主目录为 `/home/box` 时，对应 `/home/box/agent-data/workflows`。目录不同时请传入 `-TargetDirectory`。在该计算机上运行安装器会直接写入技能包。在其他机器上安装时，把渲染后的 `playbook-strict` 目录复制到技能库。不要提交这份副本，也不要在运行时从本仓库拉取模块。在产品界面中启用私人技能、创建例行任务，以及机器人内的常驻行为，都不属于此导出。
+移除 `-WhatIf` 后执行安装。省略 `-TargetDirectory` 时先读取 `GROK_BOT_SKILLS`，再回退到 `~/agent-data/workflows`。技能库位于其他位置时，请传入 `-TargetDirectory`。在将要读取该技能的计算机上运行安装器，会直接写入技能包。在其他机器上安装后，把渲染后的 `playbook-strict` 目录复制到该技能库。不要提交渲染后的技能包，也不要在运行时从本仓库拉取模块。本仓库只安装技能包：不添加计划任务，也不向正在运行的助手写入常驻指令。
 
 用 `-WhatIf` 可预览。内容相同的文件保留时间戳。遇到同名用户文件、手工改动的安装文件或链接目标时，安装会在备份之前停止。请先另存冲突文件并核对差异。内容校验和用于检测改动，不提供签名认证。
 
-有变更时，`playbook-recovery/<batch>/manifest.json` 记录相对路径和变更前后的 SHA-256。同目录保存被替换文件的副本，文件名不是 `SKILL.md`，因此恢复目录本身不是另一个技能。请将备份作为私有数据保存。备份准备阶段发生错误时，可能留下不完整的备份目录。准备成功后依次写入模块，最后发布 `SKILL.md`。中断可能留下不同批次的文件。
+有变更时，`playbook-recovery/<batch>/manifest.json` 记录相对路径和变更前后的 SHA-256，同目录备份将被替换的旧文件。这些备份的文件名不是 `SKILL.md`，因此该目录不会被当作另一项技能。请将备份作为私有数据保存。备份准备阶段发生错误时，可能留下不完整的备份目录。准备成功后依次写入模块，最后替换入口 `SKILL.md`。中断可能留下不同批次的文件。
 
 使用安装器显示的技能库根目录和批次 ID，从最近的批次开始恢复。先预览，确认后移除 `-WhatIf` 执行。
 
@@ -63,7 +63,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 .\scripts\Restore-GrokAgents.ps1 -TargetDirectory $skillsRoot -Batch $batchId -Client GrokBot -WhatIf
 ```
 
-恢复会先检查整批文件。已处于原状态的路径会跳过。校验通过后，还原被替换的文件，并移除本批新建且内容仍匹配的文件。遇到后来人工修改的文件或损坏的必需备份时，先处理差异再重试。恢复可接续执行，备份和目录保留。缺少 `-Client GrokBot` 时，Grok Build 的恢复规则会拒绝这一批次。
+恢复会先检查整批文件。已处于原状态的路径会跳过。校验通过后，还原被替换的文件，并移除本批新建且内容仍匹配的文件。遇到后来人工修改的文件或损坏的必需备份时，先处理差异再重试。恢复可接续执行，备份和目录保留。恢复这一批次必须带上 `-Client GrokBot`。
 
 ## 至少检查这些内容
 

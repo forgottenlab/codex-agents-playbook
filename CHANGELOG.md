@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Clarified the Grok Bot install wording in English and Simplified Chinese, and removed machine-specific skill-library paths from the public docs.
 - Strict routes GitHub operations to the Git review module and development network diagnostics to the execution module in both Codex and Grok. The shared rules cover tool choice, authorization, remote write verification and private network settings.
 
 - The ChatGPT companion now checks current product support and account-visible choices when recommending a specific Codex model, and qualifies recommendations when evidence is unavailable.
