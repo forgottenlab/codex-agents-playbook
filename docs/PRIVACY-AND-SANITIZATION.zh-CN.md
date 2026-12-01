@@ -87,6 +87,8 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 同一份设置文件也可渲染 Grok Build（`-Client Grok`）和 Grok Bot 技能包（`-Client GrokBot`）。渲染后的 Grok home 与 `playbook-strict` 目录包含私人路径，不要提交到公开仓库。公开模板保留占位符。写入前使用 `-WhatIf`，并指定明确目标进行预览。
 
+同一份设置文件也可渲染 Cursor 的用户级安装（`-Client Cursor`）。该 Cursor home 下的渲染文件，包括 `rules/playbook-strict.mdc` 和 `playbook-strict/`，包含私人路径，不要提交。安装器不会覆盖已存在的目标。打印出来的账户 User Rule 和更短的 Cloud 粘贴文本用于 Cursor Customize → Rules。这些粘贴模板不嵌入工作区或 home 目录，因为 Cloud Agent 的 VM 上没有家目录模块。写入前使用 `-WhatIf`，并明确传入 `-TargetDirectory` 进行预览。
+
 ## 6. 从本机源文件生成公开快照
 
 ```powershell

@@ -24,7 +24,7 @@ Minimal、Standard、Strict 是**互斥选择的安装档位**，不是同时生
 
 安装器使用 `-Client Grok -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 指定 Grok home，`-TargetPath` 指定 Codex 入口文件。Grok 暂不支持 Minimal、Standard 或项目级安装。Bootstrap 和初始化脚本仍针对 Codex。
 
-安装器使用私有设置渲染公开 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `rules/playbook-entry.md`。定制工作流时可修改检出目录中的 Grok 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict、Grok Build 和 Grok Bot 产物。私人值保存在设置文件中。其他原生 Markdown 规则可以放在 `rules/`，Grok Build 的 Skills 单独使用 `skills/<name>/SKILL.md`。安装器只管理 playbook 入口及其配套模块，不管理 Grok Build 的 `skills/`。
+安装器使用私有设置渲染公开 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `rules/playbook-entry.md`。定制工作流时可修改检出目录中的 Grok 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict、Grok Build、Grok Bot 和 Cursor 产物。私人值保存在设置文件中。其他原生 Markdown 规则可以放在 `rules/`，Grok Build 的 Skills 单独使用 `skills/<name>/SKILL.md`。安装器只管理 playbook 入口及其配套模块，不管理 Grok Build 的 `skills/`。
 
 用 `-WhatIf` 可预览。内容相同的文件保留时间戳。遇到同名用户文件、手工改动的安装文件或链接目标时，安装会在备份之前停止。请先另存冲突文件并核对差异。内容校验和用于检测改动，不提供签名认证。
 
@@ -42,7 +42,7 @@ Minimal、Standard、Strict 是**互斥选择的安装档位**，不是同时生
 
 安装器使用 `-Client GrokBot -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 指定技能库根目录，也就是应当包含 `playbook-strict/` 的目录，而不是技能文件夹本身；`-TargetPath` 指定 Codex 入口文件。Grok Bot 暂不支持 Minimal、Standard 或项目级安装。Bootstrap 和初始化脚本仍针对 Codex。
 
-安装器使用私有设置渲染公开技能入口及七个共享 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `playbook-strict/SKILL.md`。七份详细模块位于 `modules/`，由入口提示按需读取。缺少必需模块时，停止依赖该模块的工作。定制工作流时可修改检出目录中的 Grok Bot 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict 与 Grok Build 产物。私人值保存在设置文件中。公开模板保留占位符。
+安装器使用私有设置渲染公开技能入口及七个共享 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `playbook-strict/SKILL.md`。七份详细模块位于 `modules/`，由入口提示按需读取。缺少必需模块时，停止依赖该模块的工作。定制工作流时可修改检出目录中的 Grok Bot 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict、Grok Build 和 Cursor 产物。私人值保存在设置文件中。公开模板保留占位符。
 
 Grok Build 把 `rules/playbook-entry.md` 和 `playbook/modules/` 写入 Grok home。Grok Bot 写入上述技能包，因为它没有 `~/.grok` 规则文件。共享模块仍沿用 Codex Strict 的表述。模块把工作交给 Codex 时，由 Grok Bot 完成。入口另说明模型选择：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast。助手不能锁定界面中的模型选择器。
 
@@ -64,6 +64,27 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 ```
 
 恢复会先检查整批文件。已处于原状态的路径会跳过。校验通过后，还原被替换的文件，并移除本批新建且内容仍匹配的文件。遇到后来人工修改的文件或损坏的必需备份时，先处理差异再重试。恢复可接续执行，备份和目录保留。恢复这一批次必须带上 `-Client GrokBot`。
+
+## Cursor Strict 用户级安装
+
+安装器使用 `-Client Cursor -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 指定 Cursor home，也就是包含 `rules/` 和 `playbook-strict/` 的目录。`-TargetPath` 用于 Codex 入口文件，Cursor 会拒绝该参数。Cursor 不支持 Minimal、Standard 或仓库级安装。设置了 `USERPROFILE` 时，默认 home 是 `%USERPROFILE%\.cursor`，否则是当前用户的 home 目录（macOS 与 Linux：`~/.cursor`）。Bootstrap 和初始化脚本仍针对 Codex。
+
+安装器渲染 `profiles/cursor/strict/playbook-strict.mdc` 和七个共享 Strict 模块。写入前会检查 `alwaysApply: true`、全部七条路由，以及是否还有未解析的占位符。每条路径相对于 `rules/playbook-strict.mdc`，并指向 `../playbook-strict/<module>.md`。Cursor 不会内联 `@file` 引用或 Markdown 链接。入口的第一步是用文件读取工具读取每个被触发的模块。始终生效的正文远小于 500 行，不会把模块拼进这一份规则。模块把工作交给 Codex 时，由 Cursor Agent 完成。
+
+目标文件必须是 `.mdc`。`.cursor/rules` 中的普通 `.md` 会被忽略，因此安装器不写这种文件。文件名 `playbook-strict.mdc` 与其他用户规则区分开。如果该文件或任一兄弟模块已经存在且内容不同，安装会在任何写入之前停止，并保留现有文件。内容相同的文件不会重写。`-Force` 也不会替换。这个客户端不记录恢复批次。要安装有变化的渲染结果，先把现有文件移开，再重新运行安装器。
+
+安装器不会写入 `~/.codex/AGENTS.md`、仓库 `AGENTS.md`、仓库 `.cursor/rules/`，也不会安装 Cursor Skill。不要把 Grok Bot 的 `playbook-strict` 技能包当作 Cursor skill。技能按需加载，不能代替这条始终生效的规则。
+
+模型相关文字只提供建议：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 Fast。助手不能锁定模型选择器，也不能切换 Auto 或 Fast，规则也不会改变正在运行的模型。Auto 的 Cost、Balance 和 Intelligence 仍由选择器决定。
+
+Cloud Agents 读不到本机 `~/.cursor/rules`，托管 VM 上也没有家目录模块。账户 User Rules 不是有文档记录的文件系统。安装包有效时，安装器会打印一段文本，供粘贴到 Cursor Customize → Rules。它还会打印一段更短的可选文本：Auto/fast 建议，以及当模块位于仓库中时遵循 Strict。只粘贴其中一段。粘贴模板只填充 `{{PREFERRED_LANGUAGE}}`，不嵌入工作区或 home 目录。本机规则不作用于 Tab 或 Bugbot。
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client Cursor -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+移除 `-WhatIf` 后，安装到解析出来的 Cursor home。夹具或其他 home 使用 `-TargetDirectory`。不要把该目录指到一个你并不打算写入的仓库。默认目标是用户 home，不是当前仓库。
 
 ## 至少检查这些内容
 

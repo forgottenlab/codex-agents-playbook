@@ -24,7 +24,7 @@ Do not use a global rule for a project-specific exception that belongs in the re
 
 Use `-Client Grok -Profile strict -SettingsPath <settings>` with the installer. `-TargetDirectory` selects the Grok home, while `-TargetPath` selects a Codex entry file. Grok Minimal, Standard and project installs are unsupported. Bootstrap and initialization still target Codex.
 
-The installer renders the public Strict companions with your settings and checks all seven routes before writing. Each route is relative to `rules/playbook-entry.md`. To customize workflow text, edit the Grok entry template or the shared Strict module source in your checkout. Shared module edits also affect future Codex Strict, Grok Build and Grok Bot renders. Keep private values in the settings file. Extra native Markdown rules belong in `rules/` and Grok Build skills have their own `skills/<name>/SKILL.md` layout. The installer only manages the playbook entry and its companions. It does not manage Grok Build `skills/`.
+The installer renders the public Strict companions with your settings and checks all seven routes before writing. Each route is relative to `rules/playbook-entry.md`. To customize workflow text, edit the Grok entry template or the shared Strict module source in your checkout. Shared module edits also affect future Codex Strict, Grok Build, Grok Bot and Cursor renders. Keep private values in the settings file. Extra native Markdown rules belong in `rules/` and Grok Build skills have their own `skills/<name>/SKILL.md` layout. The installer only manages the playbook entry and its companions. It does not manage Grok Build `skills/`.
 
 Preview with `-WhatIf`. Identical files keep their timestamps. A same-name user file, a manually edited installed file or a linked destination stops installation before backup. Preserve a conflicting file separately and reconcile it yourself. The installer's content checksum detects edits. It is not a signature.
 
@@ -42,7 +42,7 @@ Recovery checks the batch before writing. It skips files already at their prior 
 
 Use `-Client GrokBot -Profile strict -SettingsPath <settings>` with the installer. `-TargetDirectory` selects the skills root, the directory that should contain `playbook-strict/`, not the skill folder itself, while `-TargetPath` selects a Codex entry file. Grok Bot Minimal, Standard and project installs are unsupported. Bootstrap and initialization still target Codex.
 
-The installer renders the public skill entry and the seven shared Strict companions with your settings and checks all seven routes before writing. Each route is relative to `playbook-strict/SKILL.md`. The seven companion files live in `modules/` and are read on demand. A missing required module stops the work that depends on it. To customize workflow text, edit the Grok Bot entry template or the shared Strict module source in your checkout. Shared module edits also affect future Codex Strict and Grok Build renders. Keep private values in the settings file. Public templates keep their placeholders.
+The installer renders the public skill entry and the seven shared Strict companions with your settings and checks all seven routes before writing. Each route is relative to `playbook-strict/SKILL.md`. The seven companion files live in `modules/` and are read on demand. A missing required module stops the work that depends on it. To customize workflow text, edit the Grok Bot entry template or the shared Strict module source in your checkout. Shared module edits also affect future Codex Strict, Grok Build and Cursor renders. Keep private values in the settings file. Public templates keep their placeholders.
 
 Grok Build writes `rules/playbook-entry.md` and `playbook/modules/` under a Grok home. Grok Bot writes this skill pack because it has no `~/.grok` rules file. The shared modules keep the Codex Strict wording. Where a module assigns work to Codex, Grok Bot does that work. The entry also covers model choice: choose by the task, do not default to Auto, and do not use fast when Auto is selected unless the user explicitly asks. The assistant cannot lock the UI model picker.
 
@@ -64,6 +64,27 @@ Use the skills root and batch ID printed by the installer. Restore newer batches
 ```
 
 Recovery checks the batch before writing. It skips files already at their prior hash, restores replaced files and removes files created by the batch if their installed hashes still match. A later manual edit or damaged required backup stops recovery. Resolve the difference before retrying. Recovery can be resumed and leaves backups and directories in place. Restoring this batch requires `-Client GrokBot`.
+
+## Cursor Strict
+
+Use `-Client Cursor -Profile strict -SettingsPath <settings>`. `-TargetDirectory` selects the Cursor home, the directory that contains `rules/` and `playbook-strict/`. `-TargetPath` selects a Codex entry file and is rejected for Cursor. Minimal, Standard and repository installs are unsupported. The default home is `%USERPROFILE%\.cursor` when `USERPROFILE` is set, and otherwise the current home directory (macOS and Linux: `~/.cursor`). Bootstrap and initialization still target Codex.
+
+The installer renders `profiles/cursor/strict/playbook-strict.mdc` and the seven shared Strict modules. It checks `alwaysApply: true`, the seven routes and unresolved placeholders before it writes. Each route is relative to `rules/playbook-strict.mdc` and points at `../playbook-strict/<module>.md`. Cursor does not inline `@file` references or Markdown links. The entry's first step is to read every triggered module with a file-reading tool. The always-on body stays well under 500 lines. Modules are not concatenated into it. Where a module assigns a duty to Codex, Cursor Agent performs that duty.
+
+The destination file must be `.mdc`. A plain `.md` file in `.cursor/rules` is ignored, so the installer does not write one. The filename `playbook-strict.mdc` is distinct from other user rules. If that file or any sibling module already exists with different content, installation stops before any write and leaves the existing file unchanged. Identical content is not rewritten. `-Force` does not replace it. This client does not keep a recovery batch. To install a changed render, move the existing files aside and run the installer again.
+
+The installer does not write `~/.codex/AGENTS.md`, a repository `AGENTS.md`, a repository `.cursor/rules/` directory, or a Cursor Skill. Do not reuse the Grok Bot `playbook-strict` skill pack as a Cursor skill. A skill is loaded on demand and does not replace this always-on rule.
+
+Model wording only advises. Choose a model by the task. Do not default to Auto. If Auto is in use, do not use Fast unless the user explicitly asks. The assistant cannot lock the model picker and cannot switch Auto or Fast. The rule does not change the running model. Auto's Cost, Balance and Intelligence choices stay in the picker.
+
+Cloud Agents do not read local `~/.cursor/rules`, and a hosted VM does not have the home-folder modules. Account User Rules are not a documented filesystem. When the package is valid, the installer prints a block to paste into Cursor Customize → Rules. It also prints a shorter optional paste: Auto/fast advice, and follow Strict when the modules are in the repository. Paste one of those blocks. The paste templates fill `{{PREFERRED_LANGUAGE}}` only. They do not embed the workspace or the home directory. Local rules do not apply to Tab or Bugbot.
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client Cursor -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+Remove `-WhatIf` to install into the resolved Cursor home. Pass `-TargetDirectory` for a fixture or another home. Do not point that directory at a repository unless you intend to write there. The default is the user home, not the current repository.
 
 ## Values to review
 

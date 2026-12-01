@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Added a Cursor Strict profile and `-Client Cursor`. The installer writes a user-level `rules/playbook-strict.mdc` with `alwaysApply: true` and seven sibling Strict modules, refuses to overwrite an existing destination, and prints a User Rule paste for Cloud Agents. Codex, Grok and Grok Bot behavior is unchanged.
+
 ## [1.0.0] - 2026-12-01
 
 ### Changed

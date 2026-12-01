@@ -89,6 +89,8 @@ The default target is `%USERPROFILE%\.codex\AGENTS.md`. For another location, pa
 
 The same settings file renders Grok Build (`-Client Grok`) and the Grok Bot skill pack (`-Client GrokBot`). Rendered Grok homes and `playbook-strict` directories contain private paths. Do not commit them to the public repository. Public templates retain placeholders. Preview with `-WhatIf` and an explicit target before writing.
 
+The same settings file also renders the Cursor user-level install (`-Client Cursor`). Rendered files under that Cursor home, including `rules/playbook-strict.mdc` and `playbook-strict/`, contain private paths. Do not commit them. The installer does not overwrite an existing destination. The printed account User Rule and the shorter Cloud paste are meant for Cursor Customize → Rules. Those paste templates do not embed the workspace or the home directory, because a Cloud Agent VM does not have the home-folder modules. Preview with `-WhatIf` and an explicit `-TargetDirectory` before writing.
+
 ## 6. Generate a public snapshot from the private source
 
 ```powershell

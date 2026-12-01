@@ -4,7 +4,7 @@ param(
     [string]$SettingsPath,
     [string]$TargetPath,
     [switch]$Force,
-    [Alias('Platform')] [ValidateSet('Codex','Grok','GrokBot')] [string]$Client = 'Codex',
+    [Alias('Platform')] [ValidateSet('Codex','Grok','GrokBot','Cursor')] [string]$Client = 'Codex',
     [ValidateNotNullOrEmpty()] [string]$TargetDirectory
 )
 
@@ -33,6 +33,24 @@ if ($Client -eq 'Grok' -or $Client -eq 'GrokBot') {
     $Preview = @{ WhatIf = $WhatIfPreference }
     if ($PSBoundParameters.ContainsKey('Confirm')) { $Preview.Confirm = $PSBoundParameters['Confirm'] }
     Install-GrokStrict -Client $Client -TargetDirectory $TargetDirectory -ProfileRoot (Join-Path $RepoRoot 'profiles') `
+        -Replacements (Get-InstructionReplacements -SettingsPath $SettingsPath) @Preview
+    return
+}
+if ($Client -eq 'Cursor') {
+    if ($Profile -ne 'strict') { throw 'Cursor supports only -Profile strict.' }
+    if ($PSBoundParameters.ContainsKey('TargetPath')) { throw 'Use -TargetDirectory for Cursor.' }
+    if ([string]::IsNullOrWhiteSpace($SettingsPath)) { throw 'Cursor requires -SettingsPath.' }
+    if (-not $PSBoundParameters.ContainsKey('TargetDirectory')) {
+        $HomeRoot = $env:USERPROFILE
+        if ([string]::IsNullOrWhiteSpace($HomeRoot)) { $HomeRoot = $HOME }
+        if ([string]::IsNullOrWhiteSpace($HomeRoot)) { throw 'Cursor requires USERPROFILE or HOME, or -TargetDirectory.' }
+        # User-level Cursor home. Never the repository and never ~/.codex.
+        $TargetDirectory = Join-Path $HomeRoot '.cursor'
+    }
+    Import-Module (Join-Path $PSScriptRoot 'CursorInstaller.psm1') -Force
+    $Preview = @{ WhatIf = $WhatIfPreference }
+    if ($PSBoundParameters.ContainsKey('Confirm')) { $Preview.Confirm = $PSBoundParameters['Confirm'] }
+    Install-CursorStrict -TargetDirectory $TargetDirectory -ProfileRoot (Join-Path $RepoRoot 'profiles') `
         -Replacements (Get-InstructionReplacements -SettingsPath $SettingsPath) @Preview
     return
 }
