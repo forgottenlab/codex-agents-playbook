@@ -33,9 +33,10 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 | `profiles/minimal` | 基本范围、隐私、Git、验证与交接保护 |
 | `profiles/standard` | 推荐默认档，增加工作区、远程操作、文档及紧凑上下文规范 |
 | `profiles/strict` | 模块化入口及 `personal-rules/`，覆盖路由、Git 审查、验证、上下文、历史、恢复和交接 |
+| `profiles/cursor/strict` | Cursor 始终生效的 Strict 入口，以及账户 User Rule 粘贴文本 |
 | `chatgpt/custom-instructions.zh-CN.txt` | 从用户提供的 ChatGPT 源文件生成，可直接复制的纯指令 |
 | `scripts/Initialize-LocalWorkspace.ps1` | 创建被忽略的私有配置及渲染后的 Strict 源文件包 |
-| `scripts/Install-CodexAgents.ps1` | 渲染档位，在替换前备份每个已存在的目标文件 |
+| `scripts/Install-CodexAgents.ps1` | 为 Codex、Grok、Grok Bot 或 Cursor 渲染档位。Codex 在替换前备份文件。Cursor 不覆盖已存在的目标 |
 | `scripts/New-PublicSnapshot.ps1` | 对 Strict 或 ChatGPT 私有输入脱敏，先检查全部候选内容再写入 |
 | `scripts/Test-Repository.ps1` | 运行语法、隐私、产物与隔离工作流检查 |
 | `scripts/Bootstrap-CodexAgents.ps1` | 可见的克隆、更新及初始化流程，不使用下载后直接执行的管道 |
@@ -113,6 +114,25 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 在将要读取该技能的计算机上运行安装器，会直接写入技能包。在其他机器上安装后，把渲染后的 `playbook-strict` 目录复制到该技能库。不要提交渲染后的技能包，也不要在运行时从本仓库拉取模块。本仓库只安装技能包：不添加计划任务，也不向正在运行的助手写入常驻指令。恢复沿用 Grok 的批次命令，并加上 `-Client GrokBot`。详见[技能包说明](docs/CUSTOMIZATION.zh-CN.md#grok-bot-技能包)。
 
+## 安装 Cursor Strict
+
+`-Client Cursor` 把共享的 Strict playbook 安装到 Cursor 自己的指令面。它只支持 `-Profile strict`。省略 `-Client` 时仍选择 Codex，不会写入 Cursor 文件。这是个人用户级安装：不写入仓库的 `AGENTS.md` 或仓库的 `.cursor/rules/`，不安装 Cursor Skill，也不使用 `~/.codex/AGENTS.md`。
+
+本机始终生效的文件是 `%USERPROFILE%\.cursor\rules\playbook-strict.mdc`（macOS 与 Linux：`~/.cursor/rules/playbook-strict.mdc`），并带有 `alwaysApply: true`。`.cursor/rules` 里的普通 `.md` 会被忽略。七个共享 Strict 模块安装在旁边的 `%USERPROFILE%\.cursor\playbook-strict\`。Cursor 不会内联 `@file` 引用，因此这份短入口要求助手在对应工作开始前用工具读取这些模块。始终生效的正文远小于 500 行。公开模板在安装前保留 `{{WORKSPACE_ROOT}}`、`{{PREFERRED_LANGUAGE}}` 等占位符。
+
+如果 `playbook-strict.mdc` 或某个兄弟模块已经存在且内容不同，安装器会停止并保留该文件。内容相同的文件保持原样。`-Force` 也不会替换它们。要安装一份有变化的副本，需要自己先把现有文件移开。
+
+规则只能建议如何选择模型：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非你明确要求，不要使用 Fast。助手不能锁定模型选择器，也不能切换 Auto 或 Fast。规则不会改变正在运行的模型。
+
+本机 `~/.cursor/rules` 不会到达 Cloud Agents，托管 VM 上也没有家目录里的模块。账户 User Rules 不是安装器可以写入的文件系统。预览或安装时会打印一段文本，供粘贴到 **Cursor → Customize → Rules**，并额外打印一段更短的可选 Cloud 文本（Auto/fast 建议，以及当模块位于仓库中时遵循 Strict）。只粘贴其中一段。这些规则不作用于 Tab 或 Bugbot。
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client Cursor -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+移除 `-WhatIf` 后执行安装。可用 `-TargetDirectory` 指定其他 Cursor home 或测试夹具。省略时，若设置了 `USERPROFILE` 则使用 `%USERPROFILE%\.cursor`，否则使用当前用户的 home 目录。详见 [Cursor Strict 用户级安装](docs/CUSTOMIZATION.zh-CN.md#cursor-strict-用户级安装)。
+
 ## 💬 复制 ChatGPT 指令
 
 打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
@@ -179,7 +199,7 @@ pwsh -NoProfile -File .\scripts\Test-Repository.ps1
 
 验证套件解析 `.ps1` / `.psm1`，扫描公开文件，检查已记录占位符、配套模块、ChatGPT 长度和相对文件链接，然后在被忽略的 `.local/validation-*` 中验证安装与生成流程。测试夹具保留供审查。测试不会安装实际全局规则或访问远程服务。
 
-一致性结论是记录在[配套工作流](docs/PAIRED-WORKFLOW.zh-CN.md)中的人工判断，自动检查不能证明模型遵守规则。Windows 夹具覆盖了 Grok 与 Grok Bot 的安装中断及批次恢复。同一夹具还会在各平台渲染 Grok Bot 技能包，并检查其路由、占位符、隐私和批次恢复。外部链接可用性、ChatGPT 界面行为、Grok Bot 界面行为、Codex 安装中断及其他文件系统故障仍在此项验证范围之外。
+一致性结论是记录在[配套工作流](docs/PAIRED-WORKFLOW.zh-CN.md)中的人工判断，自动检查不能证明模型遵守规则。Windows 夹具覆盖了 Grok 与 Grok Bot 的安装中断及批次恢复。同一夹具还会在各平台渲染 Grok Bot 技能包，并检查其路由、占位符、隐私和批次恢复。它也会把 Cursor Strict 安装到隔离目录，并检查路由、渲染后的占位符、拒绝覆盖已有文件，以及隐私。外部链接可用性、ChatGPT 界面行为、Grok Bot 界面行为、Cursor 界面行为、Codex 安装中断及其他文件系统故障仍在此项验证范围之外。
 
 ## 🧱 仓库结构
 
@@ -190,6 +210,7 @@ codex-agents-playbook/
 ├─ profiles/
 │  ├─ grok/strict/playbook-entry.md  # Grok 原生入口
 │  ├─ grok-bot/strict/SKILL.md       # Grok Bot 技能入口
+│  ├─ cursor/strict/                 # Cursor 始终生效入口与 Cloud 粘贴文本
 │  ├─ minimal/AGENTS.template.md
 │  ├─ standard/AGENTS.template.md
 │  └─ strict/

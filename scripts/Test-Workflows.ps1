@@ -379,5 +379,173 @@ Assert-True (Test-Path (Join-Path $EnvRoot 'playbook-strict/SKILL.md')) 'GROK_BO
 Assert-True (-not (Test-Path (Join-Path $Fixture 'unused-grok-home'))) 'Grok Bot install used GROK_HOME.'
 Write-Host 'Grok Bot Strict workflow passed: routes, render, privacy, preview, shared-module export, guards and batch recovery.'
 
-Write-Host 'Workflow checks passed: initialization, three profiles, module/entry backups, unrelated-file preservation, WhatIf, strict round-trip, empty/over-budget ChatGPT, secret rejection, placeholders, private-value rejection, relative paths with spaces and Grok Bot skill export.'
+# Cursor Strict is a user-level .mdc plus sibling modules. It never writes the real profile.
+$CursorRoot = Join-Path $Fixture 'Cursor home'
+$CursorArgs = @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$CursorRoot)
+$CursorEntry = Join-Path $CursorRoot 'rules/playbook-strict.mdc'
+$CursorExecution = Join-Path $CursorRoot 'playbook-strict/execution.md'
+$CursorTemplate = Join-Path $Fixture 'profiles/cursor/strict/playbook-strict.mdc'
+$CursorUserTemplate = Join-Path $Fixture 'profiles/cursor/strict/user-rule.md'
+$CursorCloudTemplate = Join-Path $Fixture 'profiles/cursor/strict/cloud-user-rule.md'
+$CursorTemplateHash = (Get-FileHash $CursorTemplate).Hash
+$CursorUserHash = (Get-FileHash $CursorUserTemplate).Hash
+$CursorCloudHash = (Get-FileHash $CursorCloudTemplate).Hash
+$RealCursorRule = Join-Path $HOME '.cursor/rules/playbook-strict.mdc'
+$RealCursorExisted = Test-Path -LiteralPath $RealCursorRule
+$Preview = Invoke-Fixture $Installer ($CursorArgs + '-WhatIf')
+Assert-True (-not (Test-Path $CursorRoot)) 'Cursor WhatIf created its home.'
+Assert-True ($Preview.Contains('----- BEGIN CURSOR USER RULE -----') -and $Preview.Contains('----- END CURSOR USER RULE -----')) 'WhatIf omitted the account User Rule.'
+Assert-True ($Preview.Contains('----- BEGIN CURSOR CLOUD RULE -----') -and $Preview.Contains('follow Strict when modules are in the repo')) 'WhatIf omitted the Cloud paste.'
+Assert-True ($Preview.Contains('Customize') -and $Preview.Contains('Do not default to Auto') -and $Preview.Contains('cannot lock the model picker')) 'WhatIf omitted the picker limitation.'
+Assert-True ($Preview.Contains('playbook-strict.mdc') -and -not $Preview.Contains($PrivateRoot)) 'WhatIf printed a private workspace path.'
+foreach ($BadProfile in @('minimal','standard')) {
+    Invoke-Fixture $Installer @('-Client','Cursor','-Profile',$BadProfile,'-SettingsPath',$Settings,'-TargetDirectory',$CursorRoot) -ExpectFailure | Out-Null
+}
+$Decoy = Join-Path $Fixture 'cursor-decoy-agents.md'
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetPath',$Decoy,'-TargetDirectory',$CursorRoot) -ExpectFailure | Out-Null
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-TargetDirectory',$CursorRoot) -ExpectFailure | Out-Null
+Assert-True (-not (Test-Path $Decoy) -and -not (Test-Path $CursorRoot)) 'Rejected Cursor routing wrote a file.'
+$SourceModule = Join-Path $Fixture 'profiles/strict/personal-rules/handoff.md'
+Rename-Item -LiteralPath $SourceModule -NewName 'handoff.held'
+Invoke-Fixture $Installer $CursorArgs -ExpectFailure | Out-Null
+Rename-Item -LiteralPath (Join-Path (Split-Path $SourceModule) 'handoff.held') -NewName 'handoff.md'
+$OriginalBody = [IO.File]::ReadAllText($SourceModule)
+[IO.File]::AppendAllText($SourceModule, '{{MISSING_SETTING}}')
+Invoke-Fixture $Installer $CursorArgs -ExpectFailure | Out-Null
+[IO.File]::WriteAllText($SourceModule, $OriginalBody)
+$OriginalEntry = [IO.File]::ReadAllText($CursorTemplate)
+[IO.File]::AppendAllText($CursorTemplate, '{{MISSING_SETTING}}')
+Invoke-Fixture $Installer $CursorArgs -ExpectFailure | Out-Null
+[IO.File]::WriteAllText($CursorTemplate, $OriginalEntry)
+$OriginalPaste = [IO.File]::ReadAllText($CursorUserTemplate)
+[IO.File]::AppendAllText($CursorUserTemplate, '{{WORKSPACE_ROOT}}')
+$PasteFailure = Invoke-Fixture $Installer $CursorArgs -ExpectFailure
+[IO.File]::WriteAllText($CursorUserTemplate, $OriginalPaste)
+Assert-True (-not (Test-Path $CursorRoot)) 'Rejected Cursor package created output.'
+Assert-True (-not $PasteFailure.Contains($PrivateRoot)) 'Machine-path paste failure printed the private path.'
+Assert-True ((Get-FileHash $CursorTemplate).Hash -eq $CursorTemplateHash) 'Rejected Cursor package rewrote the entry template.'
+
+$Keep = @('rules/custom.mdc','rules/ignored.md','skills/demo/SKILL.md','AGENTS.md')
+foreach ($File in $Keep) {
+    $Path = Join-Path $CursorRoot $File
+    [IO.Directory]::CreateDirectory((Split-Path $Path)) | Out-Null
+    [IO.File]::WriteAllText($Path, "fixture $File")
+}
+[IO.File]::WriteAllText($CursorEntry, 'user-owned cursor rule')
+Invoke-Fixture $Installer ($CursorArgs + '-Force') -ExpectFailure | Out-Null
+Assert-True ((Get-Content $CursorEntry -Raw) -eq 'user-owned cursor rule' -and -not (Test-Path $CursorExecution)) 'Conflict replaced a user rule or wrote modules.'
+Rename-Item -LiteralPath $CursorEntry -NewName 'held.txt'
+$RulesFileHome = Join-Path $Fixture 'cursor-rules-file'
+[IO.Directory]::CreateDirectory($RulesFileHome) | Out-Null
+[IO.File]::WriteAllText((Join-Path $RulesFileHome 'rules'), 'not a directory')
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$RulesFileHome) -ExpectFailure | Out-Null
+Assert-True ((Get-Content (Join-Path $RulesFileHome 'rules') -Raw) -eq 'not a directory' -and -not (Test-Path (Join-Path $RulesFileHome 'playbook-strict'))) 'A rules file was treated as a directory.'
+$ModuleConflict = Join-Path $Fixture 'cursor-module-conflict'
+$ConflictModule = Join-Path $ModuleConflict 'playbook-strict/execution.md'
+[IO.Directory]::CreateDirectory((Split-Path $ConflictModule)) | Out-Null
+[IO.File]::WriteAllText($ConflictModule, 'user module')
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$ModuleConflict) -ExpectFailure | Out-Null
+Assert-True ((Get-Content $ConflictModule -Raw) -eq 'user module' -and -not (Test-Path (Join-Path $ModuleConflict 'rules/playbook-strict.mdc'))) 'Module conflict created the always-on rule.'
+if ($IsWindows) {
+    $Outside = Join-Path $Fixture 'cursor-outside'
+    [IO.Directory]::CreateDirectory($Outside) | Out-Null
+    $LinkedHome = Join-Path $Fixture 'cursor-linked'
+    [IO.Directory]::CreateDirectory($LinkedHome) | Out-Null
+    New-Item -ItemType Junction -Path (Join-Path $LinkedHome 'playbook-strict') -Target $Outside | Out-Null
+    Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$LinkedHome) -ExpectFailure | Out-Null
+    Assert-True (@(Get-ChildItem $Outside).Count -eq 0) 'Cursor traversed a linked directory.'
+}
+else {
+    $Outside = Join-Path $Fixture 'cursor-outside'
+    [IO.Directory]::CreateDirectory($Outside) | Out-Null
+    $LinkedHome = Join-Path $Fixture 'cursor-linked'
+    [IO.Directory]::CreateDirectory($LinkedHome) | Out-Null
+    New-Item -ItemType SymbolicLink -Path (Join-Path $LinkedHome 'playbook-strict') -Target $Outside | Out-Null
+    Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$LinkedHome) -ExpectFailure | Out-Null
+    Assert-True (@(Get-ChildItem $Outside -Force).Count -eq 0) 'Cursor traversed a linked directory.'
+}
+$InstalledOutput = Invoke-Fixture $Installer $CursorArgs
+Assert-True (-not $InstalledOutput.Contains($PrivateRoot)) 'Cursor install printed the private workspace path.'
+Assert-True ($InstalledOutput.Contains('----- BEGIN CURSOR USER RULE -----') -and $InstalledOutput.Contains('Use Simplified Chinese')) 'Install omitted the rendered account User Rule.'
+Assert-True ($InstalledOutput.Contains('----- BEGIN CURSOR CLOUD RULE -----') -and $InstalledOutput.Contains('When this repository contains the Strict playbook modules')) 'Install omitted the Cloud paste.'
+$EntryBody = [IO.File]::ReadAllText($CursorEntry)
+Assert-True ($EntryBody.Contains('alwaysApply: true') -and $EntryBody.Contains('You are Cursor Agent')) 'Cursor rule was not rendered.'
+Assert-True ($EntryBody.Contains('Use Simplified Chinese') -and $EntryBody.Contains($PrivateRoot) -and $EntryBody.Contains('cannot switch Auto or Fast')) 'Cursor rule lost settings or the picker limitation.'
+Assert-True ($EntryBody -notmatch '\{\{[A-Z0-9_]+\}\}' -and $EntryBody -notmatch '# Execution and workspace') 'Cursor rule kept a placeholder or inlined a module.'
+Assert-True (@($EntryBody -split "`n").Count -lt 500) 'Installed Cursor rule is no longer a short entry.'
+foreach ($Name in @('execution','git-safety','verification','context','history','recovery','handoff')) {
+    $Relative = "../playbook-strict/$Name.md"
+    $InstalledBody = [IO.File]::ReadAllText((Join-Path $CursorRoot (Join-Path 'playbook-strict' "$Name.md")))
+    $SharedBody = [IO.File]::ReadAllText((Join-Path $Fixture ".local/personal-rules/$Name.md"))
+    Assert-True ($EntryBody.Contains($Relative) -and ($InstalledBody -ceq $SharedBody)) "Cursor companion diverged: $Name"
+    Assert-True ($InstalledBody -notmatch '\{\{[A-Z0-9_]+\}\}') "Unresolved placeholder in installed $Name"
+}
+Assert-True (@(Get-ChildItem (Join-Path $CursorRoot 'rules') -File).Count -eq 4) 'Unexpected files written into rules.'
+Assert-True (@(Get-ChildItem (Join-Path $CursorRoot 'playbook-strict') -File).Count -eq 7) 'Wrong Cursor module inventory.'
+Assert-True (-not (Test-Path (Join-Path $CursorRoot 'rules/playbook-strict.md'))) 'Cursor wrote a plain Markdown rule.'
+Assert-True (-not (Test-Path (Join-Path $CursorRoot 'skills/playbook-strict'))) 'Cursor reused the skill directory.'
+Assert-True (-not (Test-Path (Join-Path $CursorRoot '.codex/AGENTS.md'))) 'Cursor wrote a Codex AGENTS file.'
+Assert-True ((Get-Content (Join-Path $CursorRoot 'rules/held.txt') -Raw) -eq 'user-owned cursor rule') 'User rule draft was removed.'
+foreach ($File in $Keep) { Assert-True ((Get-Content (Join-Path $CursorRoot $File) -Raw) -ceq "fixture $File") "Changed unrelated Cursor file: $File" }
+Assert-True (-not (Test-Path (Join-Path $Fixture '.cursor')) -and -not (Test-Path (Join-Path $Fixture 'AGENTS.md'))) 'Cursor install wrote into the fixture repository.'
+$Safety = Invoke-Fixture 'Test-PublicSafety.ps1' @('-Path',$CursorExecution,'-SettingsPath',$Settings) -ExpectFailure
+Assert-True (-not $Safety.Contains($PrivateRoot)) 'Installed Cursor module safety failure printed the private path.'
+Invoke-Fixture 'Test-PublicSafety.ps1' @('-Path',$CursorTemplate,'-SettingsPath',$Settings) | Out-Null
+Assert-True ((Get-FileHash $CursorTemplate).Hash -eq $CursorTemplateHash -and (Get-FileHash $CursorUserTemplate).Hash -eq $CursorUserHash -and (Get-FileHash $CursorCloudTemplate).Hash -eq $CursorCloudHash) 'Install wrote back into public Cursor templates.'
+$OldTime = (Get-Item $CursorEntry).LastWriteTimeUtc
+$OldHash = (Get-FileHash $CursorExecution).Hash
+Invoke-Fixture $Installer $CursorArgs | Out-Null
+Assert-True ((Get-Item $CursorEntry).LastWriteTimeUtc -eq $OldTime -and (Get-FileHash $CursorExecution).Hash -eq $OldHash) 'Identical Cursor reinstall rewrote files.'
+$Edited = [IO.File]::ReadAllText($CursorEntry)
+[IO.File]::AppendAllText($CursorEntry, 'manual change')
+Invoke-Fixture $Installer $CursorArgs -ExpectFailure | Out-Null
+Assert-True ([IO.File]::ReadAllText($CursorEntry).EndsWith('manual change') -and (Get-FileHash $CursorExecution).Hash -eq $OldHash) 'Edited Cursor rule was overwritten.'
+[IO.File]::WriteAllText($CursorEntry, $Edited)
+
+$UpdateRoot = Join-Path $Fixture 'Cursor updated home'
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$ChangedSettings,'-TargetDirectory',$UpdateRoot) | Out-Null
+Assert-True ((Get-Content (Join-Path $UpdateRoot 'rules/playbook-strict.mdc') -Raw).Contains('Use French')) 'Cursor entry did not render the new language.'
+Assert-True ((Get-Content (Join-Path $UpdateRoot 'playbook-strict/execution.md') -Raw).Contains('alternative-root')) 'Cursor module did not render the new workspace.'
+$ExamplePreview = Join-Path $Fixture 'cursor example preview'
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$ExampleSettings,'-TargetDirectory',$ExamplePreview,'-WhatIf') | Out-Null
+Assert-True (-not (Test-Path $ExamplePreview)) 'Example-settings WhatIf created a Cursor home.'
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$ExampleSettings,'-TargetDirectory',$ExamplePreview) | Out-Null
+$ExampleEntry = Get-Content (Join-Path $ExamplePreview 'rules/playbook-strict.mdc') -Raw
+$ExampleExecution = Get-Content (Join-Path $ExamplePreview 'playbook-strict/execution.md') -Raw
+Assert-True ($ExampleExecution.Contains('D:\Codex\01-Projects') -and $ExampleEntry.Contains('D:\Codex') -and $ExampleEntry.Contains('Use Simplified Chinese')) 'Example settings were not rendered for Cursor.'
+Assert-True ($ExampleEntry -notmatch '\{\{[A-Z0-9_]+\}\}' -and $ExampleExecution -notmatch 'private-root') 'Example preview leaked another profile or a placeholder.'
+Assert-True ((Get-Content $CursorTemplate -Raw).Contains('{{WORKSPACE_ROOT}}') -and (Get-Content $CursorTemplate -Raw).Contains('{{PREFERRED_LANGUAGE}}')) 'Public Cursor entry lost its placeholders.'
+$SharedRoot = Join-Path $Fixture 'Cursor shared'
+$SharedModule = Join-Path $Fixture 'profiles/strict/personal-rules/verification.md'
+$SharedOriginal = [IO.File]::ReadAllText($SharedModule)
+[IO.File]::AppendAllText($SharedModule, "`nShared module export marker.`n")
+Invoke-Fixture $Installer @('-Client','Cursor','-Profile','strict','-SettingsPath',$Settings,'-TargetDirectory',$SharedRoot) | Out-Null
+Assert-True ((Get-Content (Join-Path $SharedRoot 'playbook-strict/verification.md') -Raw).Contains('Shared module export marker.')) 'Shared module edit did not reach the Cursor export.'
+[IO.File]::WriteAllText($SharedModule, $SharedOriginal)
+Assert-True (-not (Test-Path (Join-Path $GrokRoot 'rules/playbook-strict.mdc'))) 'Cursor export wrote into the Grok home.'
+Assert-True (-not (Test-Path (Join-Path $BotRoot 'rules/playbook-strict.mdc'))) 'Cursor export wrote a Cursor rule into the Grok Bot root.'
+
+$EnvHome = Join-Path $Fixture 'cursor-user-profile'
+$EnvDriver = Join-Path $Fixture 'cursor-env.ps1'
+@"
+param([string]`$Root, [string]`$Settings, [string]`$HomeRoot)
+Set-StrictMode -Version Latest
+`$ErrorActionPreference = 'Stop'
+`$env:USERPROFILE = `$HomeRoot
+`$env:HOME = `$HomeRoot
+Set-Location -LiteralPath `$Root
+& ./scripts/Install-CodexAgents.ps1 -Client Cursor -Profile strict -SettingsPath `$Settings
+"@ | Set-Content -LiteralPath $EnvDriver -Encoding utf8
+$EnvOutput = & $Executable -NoLogo -NoProfile -NonInteractive -File $EnvDriver -Root $Fixture -Settings $Settings -HomeRoot $EnvHome 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "USERPROFILE Cursor install failed: $EnvOutput" }
+Assert-True (Test-Path (Join-Path $EnvHome '.cursor/rules/playbook-strict.mdc')) 'USERPROFILE did not receive the Cursor rule.'
+Assert-True (Test-Path (Join-Path $EnvHome '.cursor/playbook-strict/handoff.md')) 'USERPROFILE did not receive Cursor modules.'
+Assert-True (-not (Test-Path (Join-Path $EnvHome '.codex/AGENTS.md')) -and -not (Test-Path (Join-Path $EnvHome '.cursor/skills'))) 'Cursor default path wrote Codex or skill files.'
+Assert-True ($EnvOutput.Contains('----- BEGIN CURSOR USER RULE -----') -and -not $EnvOutput.Contains($PrivateRoot)) 'Default Cursor install printed a private workspace path.'
+if (-not $RealCursorExisted) {
+    Assert-True (-not (Test-Path -LiteralPath $RealCursorRule)) 'Cursor tests wrote the real user rule.'
+}
+Write-Host 'Cursor Strict workflow passed: routes, render, privacy, preview, no-overwrite and default home.'
+
+Write-Host 'Workflow checks passed: initialization, three profiles, module/entry backups, unrelated-file preservation, WhatIf, strict round-trip, empty/over-budget ChatGPT, secret rejection, placeholders, private-value rejection, relative paths with spaces, Grok Bot skill export and Cursor user-level install.'
 Write-Host 'Fixtures retained under ignored .local/validation-*; no global installation or network operations.'

@@ -1,0 +1,44 @@
+---
+description: Always-on Strict playbook for Cursor Agent. Read the sibling modules with tools before the work they govern.
+alwaysApply: true
+---
+
+# Cursor Agent · Strict workflow
+
+You are Cursor Agent, executing the latest authorized task. This rule addresses Cursor Agent, not a ChatGPT or Codex pairing, and it does not switch the assistant into another product. Companion modules share the Codex Strict workflow. Where a module assigns a duty to Codex, Cursor Agent performs that duty. Project `AGENTS.md` files remain project guidance. This user-level rule does not replace them.
+
+`{{WORKSPACE_ROOT}}` is not itself a project. Long-lived work belongs in a specific project directory. Use {{PREFERRED_LANGUAGE}} for explanations. Keep commands, paths, API names and identifiers in their original form.
+
+## First step — read modules with tools
+
+Cursor does not inline `@file` references or Markdown links. Before acting, use a file-reading tool and read every module the routing table below marks as required, in full. Resolve each path relative to this rule file (`rules/playbook-strict.mdc`). If the tool needs an absolute path, combine it with the directory that contains this file. If a required file is missing or unreadable, report its path and stop the work that depends on it. Do not invent that module's rules, and do not treat this short entry as a substitute for the module. These paths are the installed copies. Do not clone or fetch the playbook repository to obtain a module.
+
+Read only the modules the task triggers. For a small deterministic local command with no repository reasoning, follow Direct Shell below and do not load unrelated modules. If routing is uncertain, read the execution row in the table.
+
+| Task | Companion file |
+|---|---|
+| Repository-aware work, workspace choice, development environment diagnostics, network troubleshooting or uncertain routing | `../playbook-strict/execution.md` |
+| Reviewing Git changes, staging, commits or GitHub operations (issues, PRs, reviews, Actions and releases) | `../playbook-strict/git-safety.md` |
+| Editing, tests, compatibility or public docs | `../playbook-strict/verification.md` |
+| Durable context, initialization, planning or recovery | `../playbook-strict/context.md` |
+| Non-trivial, staged or continuing work | `../playbook-strict/history.md` |
+| Missing conversation history | `../playbook-strict/recovery.md` plus context and history |
+| Non-trivial completion or blocked handoff | `../playbook-strict/handoff.md` |
+
+## Safety — always in effect
+
+These limits apply before a module is loaded:
+
+- Preserve existing work. Do not change architecture, public APIs, dependencies or scope without confirmation.
+- Do not expose or write secrets, tokens, private keys, credentials or private configuration. Keep them out of docs, examples, commits and logs.
+- Do not run `git push`, deploy, restart production, rotate credentials or change system configuration without explicit permission.
+- Remote reads, validation, deployment and secret-file moves require the matching task marker: `ALLOW_REMOTE_READONLY=true`, `ALLOW_REMOTE_VALIDATE=true`, `ALLOW_DEPLOY=true`, `ALLOW_SECRET_FILE_MOVE=true`. No marker means deny. A marker is a task signal, not an OS permission.
+- Preview deletion, migration, cleanup or bulk moves and wait for confirmation.
+- Do not claim success, compatibility or completed tests without command evidence. Report checks not run and remaining risks.
+- History and handoff duties do not grant write permission. A strict no-write task writes nothing.
+
+Direct Shell: for a small deterministic local operation, return a copy-paste-ready command, its purpose and the expected result. Do not execute it merely because a tool exists.
+
+## Model choice
+
+Choose the model by the task. Do not default to Auto. If Auto is in use, do not use Fast unless the user explicitly asks. This rule cannot lock the model picker and cannot switch Auto or Fast. Continue with the model the user has selected. Do not claim this rule changed the running model.

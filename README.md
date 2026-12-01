@@ -33,9 +33,10 @@ See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.m
 | `profiles/minimal` | Essential scope, privacy, Git, validation and handoff safeguards |
 | `profiles/standard` | Recommended default with workspace, remote-operation, documentation and compact context guidance |
 | `profiles/strict` | Modular entry plus `personal-rules/` for routing, Git review, verification, context, history, recovery and handoff |
+| `profiles/cursor/strict` | Cursor always-on Strict entry and the account User Rule pastes |
 | `chatgpt/custom-instructions.zh-CN.txt` | Plain, directly copyable instructions generated from the supplied ChatGPT source |
 | `scripts/Initialize-LocalWorkspace.ps1` | Creates ignored private settings and a rendered Strict source package |
-| `scripts/Install-CodexAgents.ps1` | Renders a profile and backs up every existing destination file before replacement |
+| `scripts/Install-CodexAgents.ps1` | Renders a profile for Codex, Grok, Grok Bot or Cursor. Codex backs up files it replaces. Cursor does not overwrite an existing destination |
 | `scripts/New-PublicSnapshot.ps1` | Sanitizes private Strict or ChatGPT inputs, checking all candidates before writing |
 | `scripts/Test-Repository.ps1` | Runs syntax, privacy, artifact and isolated workflow checks |
 | `scripts/Bootstrap-CodexAgents.ps1` | Visible clone/update and initialization flow; no pipe-to-shell execution |
@@ -113,6 +114,25 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to the skills root, the dire
 
 Running the installer on the computer that should read the skill writes the pack in place. From another machine, copy the rendered `playbook-strict` directory into that library. Do not commit the rendered pack, and do not fetch this repository at runtime to load the modules. This repository only installs the skill pack: it does not add scheduled jobs, and it does not write always-on instructions into a running assistant. Recovery uses the Grok batch command with `-Client GrokBot`. See [the skill pack](docs/CUSTOMIZATION.md#grok-bot-skill-pack).
 
+## Install for Cursor
+
+`-Client Cursor` installs the shared Strict playbook onto Cursor's own instruction surfaces. It supports only `-Profile strict`. Omitting `-Client` still selects Codex and does not write a Cursor file. This is a personal user-level install. It does not write a repository `AGENTS.md` or a repository `.cursor/rules/` directory, it does not install a Cursor Skill, and it does not use `~/.codex/AGENTS.md`.
+
+The local always-on file is `%USERPROFILE%\.cursor\rules\playbook-strict.mdc` (macOS and Linux: `~/.cursor/rules/playbook-strict.mdc`), with `alwaysApply: true`. A plain `.md` file in `.cursor/rules` is ignored. Seven shared Strict modules are installed beside it under `%USERPROFILE%\.cursor\playbook-strict\`. Cursor does not inline `@file` references, so the short entry tells the agent to read those module files with tools before the work they govern. The always-on body stays well under 500 lines. Public templates keep placeholders such as `{{WORKSPACE_ROOT}}` and `{{PREFERRED_LANGUAGE}}` until install time.
+
+If `playbook-strict.mdc` or a sibling module already exists with different content, the installer stops and leaves that file unchanged. Matching files are left in place. `-Force` does not replace them. Move the existing files aside yourself before installing a changed copy.
+
+The rule can only advise on model choice: choose a model by the task, do not default to Auto, and if Auto is in use do not use Fast unless you explicitly ask. The assistant cannot lock the model picker and cannot switch Auto or Fast. The rule does not change the running model.
+
+Local `~/.cursor/rules` does not reach Cloud Agents, and the hosted VM does not have the home-folder modules. Account User Rules are not a filesystem the installer can write. Preview or install prints a block to paste into **Cursor → Customize → Rules**, plus a shorter optional Cloud paste (Auto/fast advice, and follow Strict when the modules are in the repository). Paste one block, not both. These rules do not apply to Tab or Bugbot.
+
+```powershell
+pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
+  -Client Cursor -Profile strict -SettingsPath .\.local\user-settings.psd1 -WhatIf
+```
+
+Remove `-WhatIf` to install. Set `-TargetDirectory` to another Cursor home or a fixture. Otherwise the installer uses `%USERPROFILE%\.cursor` when `USERPROFILE` is set, and otherwise the current home directory. See [Cursor Strict](docs/CUSTOMIZATION.md#cursor-strict).
+
 ## 💬 Copy the ChatGPT instructions
 
 Open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
@@ -179,7 +199,7 @@ pwsh -NoProfile -File .\scripts\Test-Repository.ps1
 
 The suite parses `.ps1` and `.psm1`, scans public files, checks documented placeholders, supporting modules, ChatGPT length and relative file links, then exercises installation and generation under ignored `.local/validation-*` fixtures. Fixtures are retained for review. Tests never install global rules or contact remote services.
 
-The consistency review is a human assessment recorded in [the paired workflow](docs/PAIRED-WORKFLOW.md); automated checks do not establish model compliance. The Windows fixture exercises interrupted Grok and Grok Bot installation and batch recovery. The same fixture renders the Grok Bot skill pack and checks its routes, placeholders, privacy and batch recovery on every platform. External link availability, ChatGPT UI behavior, Grok Bot UI behavior, interrupted Codex installation and other filesystem failures remain outside this check.
+The consistency review is a human assessment recorded in [the paired workflow](docs/PAIRED-WORKFLOW.md); automated checks do not establish model compliance. The Windows fixture exercises interrupted Grok and Grok Bot installation and batch recovery. The same fixture renders the Grok Bot skill pack and checks its routes, placeholders, privacy and batch recovery on every platform. It also installs Cursor Strict into an isolated directory and checks routing, rendered placeholders, the refusal to overwrite an existing file, and privacy. External link availability, ChatGPT UI behavior, Grok Bot UI behavior, Cursor UI behavior, interrupted Codex installation and other filesystem failures remain outside this check.
 
 ## 🧱 Repository layout
 
@@ -190,6 +210,7 @@ codex-agents-playbook/
 ├─ profiles/
 │  ├─ grok/strict/playbook-entry.md  # Grok native entry
 │  ├─ grok-bot/strict/SKILL.md       # Grok Bot skill entry
+│  ├─ cursor/strict/                 # Cursor always-on entry and Cloud pastes
 │  ├─ minimal/AGENTS.template.md
 │  ├─ standard/AGENTS.template.md
 │  └─ strict/
