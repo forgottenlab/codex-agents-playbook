@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Changed
 
 - Clarified the Grok Bot install wording in English and Simplified Chinese, and removed machine-specific skill-library paths from the public docs.
