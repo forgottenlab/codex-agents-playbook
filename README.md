@@ -5,6 +5,7 @@
 <p align="center">🌐 <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
+  <a href="#-install-the-codex-profile"><img src="https://img.shields.io/badge/PowerShell-7.2%2B%20required-396ab4?style=flat-square&amp;labelColor=555555" alt="PowerShell 7.2 minimum for Codex profile installation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT license"></a>
 </p>
 

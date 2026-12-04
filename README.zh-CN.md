@@ -5,6 +5,7 @@
 <p align="center">🌐 <a href="README.md">English</a> · <strong>简体中文</strong></p>
 
 <p align="center">
+  <a href="#-安装-codex-档位"><img src="https://img.shields.io/badge/PowerShell-7.2%2B%20required-396ab4?style=flat-square&amp;labelColor=555555" alt="安装 Codex 档位要求 PowerShell 7.2 或以上"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT 许可证"></a>
 </p>
 
