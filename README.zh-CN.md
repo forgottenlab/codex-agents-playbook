@@ -1,8 +1,12 @@
-# Codex AGENTS Playbook
+<h1 align="center">Codex AGENTS Playbook</h1>
 
-> 一套可复用的 Codex 规则档位及源自实际输入的 ChatGPT 配套指令，用于范围明确、有证据可审查的工程工作流。
+<p align="center">一套可复用的 Codex 规则档位及源自实际输入的 ChatGPT 配套指令，用于范围明确、有证据可审查的工程工作流。</p>
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+<p align="center">🌐 <a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT 许可证"></a>
+</p>
 
 > [!IMPORTANT]
 > 本项目由社区维护，带有明确的个人工作流取舍，并非 OpenAI 官方项目。指令不提供安全沙箱，不能替代命令审查、平台权限和备份。

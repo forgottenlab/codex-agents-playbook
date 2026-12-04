@@ -1,8 +1,12 @@
-# Codex AGENTS Playbook
+<h1 align="center">Codex AGENTS Playbook</h1>
 
-> Reusable Codex instruction profiles and a source-derived ChatGPT companion for a scoped, evidence-based engineering workflow.
+<p align="center">Reusable Codex instruction profiles and a source-derived ChatGPT companion for a scoped, evidence-based engineering workflow.</p>
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+<p align="center">🌐 <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT license"></a>
+</p>
 
 > [!IMPORTANT]
 > Community-maintained and opinionated; not an official OpenAI project. Instructions do not provide a security sandbox or replace command review, platform permissions and backups.
