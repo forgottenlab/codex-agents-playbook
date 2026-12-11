@@ -1,0 +1,5 @@
+stage,input_tokens,cached_input_tokens,cache_write_input_tokens,output_tokens,reasoning_output_tokens,total_tokens
+shared_prefix,30865,15104,0,7,0,30872
+continue_answer,30963,30848,0,146,0,31109
+generate_handoff,40794,15104,0,78,0,40872
+restore_and_answer,30913,15104,0,141,0,31054

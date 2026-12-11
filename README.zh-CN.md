@@ -31,6 +31,12 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 
 详见[配套工作流与 12 项一致性检查](docs/PAIRED-WORKFLOW.zh-CN.md)。
 
+## 快速开始
+
+- **ChatGPT** 普通聊天可复制 Global Core，项目按用途选一份完整预设，打开 TXT 后粘贴到指定位置。[配置选择入口](chatgpt/governance-v0.3/README.zh-CN.md) · [既有中文 companion](chatgpt/custom-instructions.zh-CN.txt)
+- **Codex** 按执行端所需保障选择 Minimal、Standard 或 Strict，沿用现有安装步骤。[安装 Codex 档位](#-安装-codex-档位)
+- **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)
+
 ## 🚀 当前包含的内容
 
 | 组件 | 用途 |
@@ -140,7 +146,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 ## 💬 复制 ChatGPT 指令
 
-打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
+使用既有配套指令时，打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
 
 生成器按本次发布的 5,000 字符预算检查，使用包含空白的保守 UTF-16 计数。实际源文件留有余量。请核验自己账户提供的字段；本仓库不测试实时 ChatGPT 界面，也不修改账户设置。
 

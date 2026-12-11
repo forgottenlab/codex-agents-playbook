@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added the ChatGPT governance v0.3 configuration picker, six complete project presets and Issue #13 research evidence. The public collaboration rules cover optional chat naming and review of predicted task drafts.
+
 - Added a Cursor Strict profile and `-Client Cursor`. The installer writes a user-level `rules/playbook-strict.mdc` with `alwaysApply: true` and seven sibling Strict modules, refuses to overwrite an existing destination, and prints a User Rule paste for Cloud Agents. Codex, Grok and Grok Bot behavior is unchanged.
 
 ## [1.0.0] - 2026-12-01

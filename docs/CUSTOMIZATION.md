@@ -2,6 +2,10 @@
 
 [English](CUSTOMIZATION.md) | [简体中文](CUSTOMIZATION.zh-CN.md)
 
+## ChatGPT project instructions
+
+Choose a complete project preset for direct use. To change the module combination or declare an external policy, see the [ChatGPT customization guide](../chatgpt/governance-v0.3/README.md#customization). The Codex profile below is selected independently.
+
 ## Choose a profile
 
 - Use **minimal** for disposable or small tasks.

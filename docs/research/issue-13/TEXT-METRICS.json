@@ -1,0 +1,68 @@
+[
+  {
+    "file": "evidence/fixtures/common/GOV-001.txt",
+    "bytes": 452,
+    "utf16_units": 274,
+    "lines": 19
+  },
+  {
+    "file": "evidence/fixtures/common/GOV-002-Rev-1.0.txt",
+    "bytes": 449,
+    "utf16_units": 319,
+    "lines": 22
+  },
+  {
+    "file": "evidence/fixtures/common/PROJECT-EVIDENCE.txt",
+    "bytes": 446,
+    "utf16_units": 256,
+    "lines": 24
+  },
+  {
+    "file": "evidence/fixtures/r2/GOV-002-Rev-1.1.txt",
+    "bytes": 922,
+    "utf16_units": 544,
+    "lines": 34
+  },
+  {
+    "file": "evidence/fixtures/r3/GOV-002-Rev-1.1.txt",
+    "bytes": 570,
+    "utf16_units": 380,
+    "lines": 25
+  },
+  {
+    "file": "evidence/GOAL-EVENTS.csv",
+    "bytes": 1394,
+    "utf16_units": 1394,
+    "lines": 24
+  },
+  {
+    "file": "evidence/README.md",
+    "bytes": 6774,
+    "utf16_units": 3026,
+    "lines": 68
+  },
+  {
+    "file": "evidence/V03-RECOVERY.csv",
+    "bytes": 2918,
+    "utf16_units": 2918,
+    "lines": 25
+  },
+  {
+    "file": "GOVERNANCE-FRAMEWORK.md",
+    "bytes": 6553,
+    "utf16_units": 2483,
+    "lines": 52
+  },
+  {
+    "file": "PAIRED-USAGE.csv",
+    "bytes": 282,
+    "utf16_units": 282,
+    "lines": 5
+  },
+  {
+    "file": "RESEARCH-REPORT.md",
+    "bytes": 10883,
+    "utf16_units": 4747,
+    "lines": 88
+  }
+]

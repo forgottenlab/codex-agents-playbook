@@ -31,6 +31,12 @@ Model and reasoning recommendations stay **outside** the copyable execution prom
 
 See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.md).
 
+## Quick Start
+
+- **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Open the TXT and paste it into the indicated setting. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Existing Chinese companion](chatgpt/custom-instructions.zh-CN.txt)
+- **Codex.** Choose Minimal, Standard or Strict for the execution client and follow the existing installation steps. [Install the Codex profile](#-install-the-codex-profile)
+- **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md)
+
 ## 🚀 What is included
 
 | Component | Purpose |
@@ -140,7 +146,7 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to another Cursor home or a 
 
 ## 💬 Copy the ChatGPT instructions
 
-Open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
+To use the existing companion, open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
 
 The generator enforces this release's 5,000-character budget using conservative UTF-16 counting, including whitespace. The supplied source leaves room below that budget. Verify the field offered by your account; this repository does not test a live ChatGPT UI or change your account settings.
 

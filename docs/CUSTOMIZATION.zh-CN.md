@@ -2,6 +2,10 @@
 
 [English](CUSTOMIZATION.md) | [简体中文](CUSTOMIZATION.zh-CN.md)
 
+## ChatGPT 项目说明
+
+默认采用时选一份完整项目预设即可。调整模块或声明外部规范可查阅 [ChatGPT 自定义指南](../chatgpt/governance-v0.3/README.zh-CN.md#customization--自定义配置)。下面的 Codex 档位单独选择。
+
 ## 如何选择档位
 
 - 临时实验或很小的任务使用 **minimal**；
