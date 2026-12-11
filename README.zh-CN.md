@@ -12,6 +12,8 @@
 > [!IMPORTANT]
 > 本项目由社区维护，带有明确的个人工作流取舍，并非 OpenAI 官方项目。指令不提供安全沙箱，不能替代命令审查、平台权限和备份。
 
+[快速开始](#快速开始) · [直接复制 ChatGPT 指令](chatgpt/governance-v0.3/COPY-READY.md) · [Agent 安装](#-安装-codex-档位) · [自定义配置](#-定制与占位符) · [研究](docs/research/issue-13/RESEARCH-REPORT.md)
+
 ## ✨ 为什么创建这个项目
 
 ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任务，再返回证据供审查。职责分离可以区分方案和仓库事实，避免把简单命令扩展成智能体流程，并让后续工作更容易审查。
@@ -33,7 +35,7 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 
 ## 快速开始
 
-- **ChatGPT** 普通聊天可复制 Global Core，项目按用途选一份完整预设，打开 TXT 后粘贴到指定位置。[配置选择入口](chatgpt/governance-v0.3/README.zh-CN.md) · [既有中文 companion](chatgpt/custom-instructions.zh-CN.txt)
+- **ChatGPT** 普通聊天可复制 Global Core，项目按用途选一份完整预设。选择页列明场景和粘贴位置，复制页可直接展开正文。[配置选择入口](chatgpt/governance-v0.3/README.zh-CN.md) · [直接复制](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex** 按执行端所需保障选择 Minimal、Standard 或 Strict，沿用现有安装步骤。[安装 Codex 档位](#-安装-codex-档位)
 - **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)
 
@@ -146,7 +148,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 ## 💬 复制 ChatGPT 指令
 
-使用既有配套指令时，打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
+新配置可先从 [治理 v0.3](chatgpt/governance-v0.3/COPY-READY.md) 开始。Global Core 和既有配套指令是两种全局配置，选用其中一份。需要沿用或恢复原配套工作流时，打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
 
 生成器按本次发布的 5,000 字符预算检查，使用包含空白的保守 UTF-16 计数。实际源文件留有余量。请核验自己账户提供的字段；本仓库不测试实时 ChatGPT 界面，也不修改账户设置。
 
