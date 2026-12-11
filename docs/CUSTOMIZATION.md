@@ -69,6 +69,26 @@ Use the skills root and batch ID printed by the installer. Restore newer batches
 
 Recovery checks the batch before writing. It skips files already at their prior hash, restores replaced files and removes files created by the batch if their installed hashes still match. A later manual edit or damaged required backup stops recovery. Resolve the difference before retrying. Recovery can be resumed and leaves backups and directories in place. Restoring this batch requires `-Client GrokBot`.
 
+### Grok Bot usage and compliance limits
+
+Installing the skill, discovering it in a session, calling it, reading its modules, and following project or central standards are **different steps**. A successful install only places files in the skills library. Grok Bot still has to load `playbook-strict`, read the companions the task triggers (for example `modules/git-safety.md` before Git or GitHub work), and then apply the repository's own guidance plus any central engineering standards you intentionally adopt.
+
+**Explicit load.** Before sensitive Git or GitHub operations, ask the assistant to load the skill. A short prompt you can copy:
+
+```text
+Load the playbook-strict skill first. Read the git-safety module before any Git or GitHub work. Locate this repository's contribution guide, issue/PR templates, and any engineering handbook the project adopts. Follow those sources when drafting commits, issues, or pull requests. Report which skill and files you actually loaded.
+```
+
+Adjust the wording for your client. An explicit load is recommended for high-risk steps; it does not by itself guarantee compliance.
+
+**Locating standards.** Start with the repository you are changing: `AGENTS.md`, `CONTRIBUTING.md`, issue and pull request templates, and docs the project points to. If the project adopts an owner- or organization-level default community health set (for example a public `.github` repository that supplies default templates), read those files when the project itself has no local copies. Name the sources you relied on in the draft or handoff. Do not treat one organization's private layout as required for every user of this playbook.
+
+**Diagnosing missed standards.** When a draft omits required sections or ignores a template, inspect the session's actual tool record: which skill was loaded, which module files were read, and which standard documents were opened. Self-reported compliance without those reads is weak evidence. If the skill was never loaded, or `git-safety` was skipped, fix the prompt or routing before changing the skill text.
+
+**Evaluation note.** In a recent explicit-load comparison, both the shipped `playbook-strict` pack and a candidate rule pack produced pull request drafts that broadly matched the adopted central template structure on a single PR-draft task. The candidate did **not** show a clear reliability gain, so it was not adopted. Shared assistant memory that already named the standards repository limited how much "source discovery" could be attributed to the candidate. Longer tasks, automatic (non-explicit) skill use, and several other scenarios remain unverified.
+
+**Install checks are not behavioral proof.** `Test-Repository.ps1` and related static checks verify packaging, privacy, routes, and recovery. They do **not** prove that a model will always load the skill, read the right modules, or follow standards in live sessions.
+
 ## Cursor Strict
 
 Use `-Client Cursor -Profile strict -SettingsPath <settings>`. `-TargetDirectory` selects the Cursor home, the directory that contains `rules/` and `playbook-strict/`. `-TargetPath` selects a Codex entry file and is rejected for Cursor. Minimal, Standard and repository installs are unsupported. The default home is `%USERPROFILE%\.cursor` when `USERPROFILE` is set, and otherwise the current home directory (macOS and Linux: `~/.cursor`). Bootstrap and initialization still target Codex.

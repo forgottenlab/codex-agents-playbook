@@ -69,6 +69,26 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 恢复会先检查整批文件。已处于原状态的路径会跳过。校验通过后，还原被替换的文件，并移除本批新建且内容仍匹配的文件。遇到后来人工修改的文件或损坏的必需备份时，先处理差异再重试。恢复可接续执行，备份和目录保留。恢复这一批次必须带上 `-Client GrokBot`。
 
+### Grok Bot 使用方式与遵循局限
+
+安装技能、在会话中发现技能、实际调用技能、读取模块，以及遵循项目或中央规范，是**不同环节**。安装成功只表示文件已写入技能库。Grok Bot 仍需要加载 `playbook-strict`，按任务读取被触发的配套模块（例如在 Git 或 GitHub 操作前读取 `modules/git-safety.md`），再应用当前仓库自身的指导，以及你明确采用的中央工程规范。
+
+**显式调用。** 在敏感的 Git 或 GitHub 操作前，请要求助手先加载该技能。可复制的简短提示词：
+
+```text
+请先加载 playbook-strict 技能。在任何 Git 或 GitHub 操作前读取 git-safety 模块。定位本仓库的贡献指南、Issue/PR 模板，以及项目采用的工程手册。起草提交、Issue 或 Pull Request 时遵循这些来源，并报告实际加载的技能与文件。
+```
+
+可按所用客户端调整措辞。显式调用是高风险步骤的推荐做法，本身不能保证规范一定被遵循。
+
+**定位规范。** 从正在修改的仓库开始：`AGENTS.md`、`CONTRIBUTING.md`、Issue / Pull Request 模板，以及项目指向的文档。若项目采用账户或组织级的默认社区健康文件（例如由公开 `.github` 仓库提供默认模板），且仓库本地没有对应副本，再读取那些默认文件。在草稿或交接中写明依据的来源。不要把某一组织的私人布局写成所有 playbook 使用者的必需条件。
+
+**排查规范遗漏。** 当草稿缺少必填章节或未遵循模板时，核对会话中的实际工具记录：加载了哪个技能、读取了哪些模块文件、打开了哪些规范原文。没有这些读取记录的自我声明，证据较弱。若技能从未加载，或跳过了 `git-safety`，应先调整提示词或路由，而不是先改技能正文。
+
+**评估说明。** 在一次近期的显式调用对照中，正式 `playbook-strict` 与一份候选规则包都在单次 PR 草稿任务上生成了基本符合所采用中央模板结构的草稿。候选版**尚未**体现明确的可靠性增益，因此本轮未予采用。共享助手记忆中已写明规范仓库位置，限制了把“找到规范来源”单独归因于候选发现规则。长任务、非显式的自动调用，以及其他若干场景仍未验证。
+
+**安装检查不能代替行为证明。** `Test-Repository.ps1` 及相关静态检查验证的是打包、隐私、路由与恢复。它们**不能**证明模型在真实会话中总会加载技能、读取正确模块，或始终遵循规范。
+
 ## Cursor Strict 用户级安装
 
 安装器使用 `-Client Cursor -Profile strict -SettingsPath <settings>`。`-TargetDirectory` 指定 Cursor home，也就是包含 `rules/` 和 `playbook-strict/` 的目录。`-TargetPath` 用于 Codex 入口文件，Cursor 会拒绝该参数。Cursor 不支持 Minimal、Standard 或仓库级安装。设置了 `USERPROFILE` 时，默认 home 是 `%USERPROFILE%\.cursor`，否则是当前用户的 home 目录（macOS 与 Linux：`~/.cursor`）。Bootstrap 和初始化脚本仍针对 Codex。

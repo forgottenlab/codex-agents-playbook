@@ -127,6 +127,8 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to the skills root, the dire
 
 Running the installer on the computer that should read the skill writes the pack in place. From another machine, copy the rendered `playbook-strict` directory into that library. Do not commit the rendered pack, and do not fetch this repository at runtime to load the modules. This repository only installs the skill pack: it does not add scheduled jobs, and it does not write always-on instructions into a running assistant. Recovery uses the Grok batch command with `-Client GrokBot`. See [the skill pack](docs/CUSTOMIZATION.md#grok-bot-skill-pack).
 
+Installation alone does not load the skill, read its modules, or prove that the model followed project standards. Before sensitive Git or GitHub work, explicitly ask the assistant to load `playbook-strict`. Details: [usage and compliance limits](docs/CUSTOMIZATION.md#grok-bot-usage-and-compliance-limits).
+
 ## Install for Cursor
 
 `-Client Cursor` installs the shared Strict playbook onto Cursor's own instruction surfaces. It supports only `-Profile strict`. Omitting `-Client` still selects Codex and does not write a Cursor file. This is a personal user-level install. It does not write a repository `AGENTS.md` or a repository `.cursor/rules/` directory, it does not install a Cursor Skill, and it does not use `~/.codex/AGENTS.md`.

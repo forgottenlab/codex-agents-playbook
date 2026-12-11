@@ -127,6 +127,8 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 在将要读取该技能的计算机上运行安装器，会直接写入技能包。在其他机器上安装后，把渲染后的 `playbook-strict` 目录复制到该技能库。不要提交渲染后的技能包，也不要在运行时从本仓库拉取模块。本仓库只安装技能包：不添加计划任务，也不向正在运行的助手写入常驻指令。恢复沿用 Grok 的批次命令，并加上 `-Client GrokBot`。详见[技能包说明](docs/CUSTOMIZATION.zh-CN.md#grok-bot-技能包)。
 
+仅完成安装并不会自动加载技能、读取模块，也不能证明模型已遵循项目规范。在敏感的 Git 或 GitHub 操作前，请显式要求助手加载 `playbook-strict`。详见[使用方式与遵循局限](docs/CUSTOMIZATION.zh-CN.md#grok-bot-使用方式与遵循局限)。
+
 ## 安装 Cursor Strict
 
 `-Client Cursor` 把共享的 Strict playbook 安装到 Cursor 自己的指令面。它只支持 `-Profile strict`。省略 `-Client` 时仍选择 Codex，不会写入 Cursor 文件。这是个人用户级安装：不写入仓库的 `AGENTS.md` 或仓库的 `.cursor/rules/`，不安装 Cursor Skill，也不使用 `~/.codex/AGENTS.md`。
