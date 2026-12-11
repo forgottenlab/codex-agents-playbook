@@ -1,0 +1,68 @@
+[
+  {
+    "file": "GLOBAL-CORE-v0.3.txt",
+    "bytes": 2721,
+    "utf16_units": 963,
+    "lines": 9
+  },
+  {
+    "file": "POLICY-MODULES.md",
+    "bytes": 14737,
+    "utf16_units": 5568,
+    "lines": 79
+  },
+  {
+    "file": "presets/01-general.txt",
+    "bytes": 2989,
+    "utf16_units": 1039,
+    "lines": 7
+  },
+  {
+    "file": "presets/02-exploration-research.txt",
+    "bytes": 4392,
+    "utf16_units": 1554,
+    "lines": 13
+  },
+  {
+    "file": "presets/03-engineering-independent.txt",
+    "bytes": 4087,
+    "utf16_units": 1447,
+    "lines": 12
+  },
+  {
+    "file": "presets/04-engineering-codex.txt",
+    "bytes": 10634,
+    "utf16_units": 4003,
+    "lines": 49
+  },
+  {
+    "file": "presets/05-multi-repository-codex.txt",
+    "bytes": 11691,
+    "utf16_units": 4370,
+    "lines": 54
+  },
+  {
+    "file": "presets/06-research-codex.txt",
+    "bytes": 12117,
+    "utf16_units": 4538,
+    "lines": 55
+  },
+  {
+    "file": "README.md",
+    "bytes": 4781,
+    "utf16_units": 4764,
+    "lines": 52
+  },
+  {
+    "file": "README.zh-CN.md",
+    "bytes": 4361,
+    "utf16_units": 2343,
+    "lines": 52
+  },
+  {
+    "file": "SOURCE-TEMPLATES.md",
+    "bytes": 3758,
+    "utf16_units": 2142,
+    "lines": 100
+  }
+]

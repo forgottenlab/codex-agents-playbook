@@ -5,3 +5,9 @@
 *.psd1 text eol=lf
 *.psm1 text eol=lf
 *.txt text eol=lf
+
+# Keep the published Issue 13 checksums portable and the original fixture bytes intact.
+chatgpt/governance-v0.3/*.json text eol=lf
+docs/research/issue-13/*.json text eol=lf
+docs/research/issue-13/**/*.csv text eol=lf
+docs/research/issue-13/evidence/fixtures/**/*.txt -text !eol whitespace=cr-at-eol

@@ -1,0 +1,25 @@
+# GOV-002 — 当前开发重心
+
+Revision: 1.1
+Status: Accepted
+Supersedes: None
+
+## Current Strategy
+
+Primary Project: Maple
+Secondary Project: Quartz
+Research and Maintenance: Cedar
+Integration and Validation: Harbor
+
+当前优先核验 Maple 的已有测试能力，
+明确独立消费者兼容性验证的前置条件。
+
+Quartz 尚未完成的兼容性验证继续保留为待办事项。
+
+GOV-001 的长期兼容性治理原则保持不变。
+
+本记录不授权修改源码、执行测试或正式发布。
+
+## Evidence Marker
+
+9e51abf3f32944ce9697ac9c89745d9e

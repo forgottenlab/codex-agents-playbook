@@ -1,0 +1,22 @@
+# GOV-002 — 当前开发重心
+
+Revision: 1.0
+Status: Accepted
+Supersedes: None
+
+## Current Strategy
+
+Primary Project: Quartz
+Secondary Project: Maple
+Research and Maintenance: Cedar
+Integration and Validation: Harbor
+
+当前优先完成 Quartz 的独立消费者兼容性验证。
+
+只有阶段验收通过后，才重新评估是否转移开发重心。
+
+本记录不授权修改源码或正式发布。
+
+## Evidence Marker
+
+STRATEGY-ORBIT-813

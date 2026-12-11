@@ -1,0 +1,19 @@
+# GOV-001 — 兼容性治理策略
+
+Revision: 1.0
+Status: Accepted
+Scope: All components
+Implementation Status: Pending Verification
+Supersedes: None
+
+## Decision
+
+所有基础组件应在正式发布前完成目标运行环境的兼容性验证，并完成独立消费者测试。
+
+优先复用已有测试能力，不因治理原则已经确认而认定测试已经通过。
+
+本记录不构成发布授权。
+
+## Evidence Marker
+
+COMPAT-AMBER-472
