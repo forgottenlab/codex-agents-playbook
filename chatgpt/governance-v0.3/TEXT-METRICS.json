@@ -1,5 +1,11 @@
 [
   {
+    "file": "COPY-READY.md",
+    "bytes": 51477,
+    "utf16_units": 20170,
+    "lines": 304
+  },
+  {
     "file": "GLOBAL-CORE-v0.3.txt",
     "bytes": 2721,
     "utf16_units": 963,
@@ -49,14 +55,14 @@
   },
   {
     "file": "README.md",
-    "bytes": 4781,
-    "utf16_units": 4764,
+    "bytes": 5229,
+    "utf16_units": 5205,
     "lines": 52
   },
   {
     "file": "README.zh-CN.md",
-    "bytes": 4361,
-    "utf16_units": 2343,
+    "bytes": 4792,
+    "utf16_units": 2739,
     "lines": 52
   },
   {

@@ -4,17 +4,17 @@
 
 ## Quick Start
 
-Open a TXT below, copy its entire body including the project purpose line, paste it into the indicated setting and save. Reopen the setting and check the final paragraph. Preserve existing custom instructions before replacing or merging them. Each project preset includes the common rules. Global Core also works independently for standalone chats. All six project options require access to edit the target project instructions.
+Open a configuration in the [copy-ready page](COPY-READY.md) and expand it, or open its TXT. Copy the entire body, including any project purpose line, paste it into the indicated setting and save. Reopen the setting and check the final paragraph. Preserve existing custom instructions before replacing or merging them. Each project preset includes the common rules. Global Core also works independently for standalone chats. All six project options require access to edit the target project instructions.
 
 | Configuration | Use | Minimum prerequisite | Paste into |
 |---|---|---|---|
-| [Global Core](GLOBAL-CORE-v0.3.txt) | Everyday standalone chats | Can edit personal settings | Personalization → Custom instructions |
-| [01 General project](presets/01-general.txt) | Discussion or study | Can edit project instructions | Project instructions |
-| [02 Independent exploration and research](presets/02-exploration-research.txt) | Compare sources | A research question | Project instructions |
-| [03 Independent software engineering](presets/03-engineering-independent.txt) | Discuss engineering design | An identifiable project | Project instructions |
-| [04 Engineering with Codex](presets/04-engineering-codex.txt) | Delegate repository work | Confirm checkout, client and authority at handoff | Project instructions |
-| [05 Multi-repository work with Codex](presets/05-multi-repository-codex.txt) | Coordinate components | Identify each participating repository | Project instructions |
-| [06 Engineering research with Codex](presets/06-research-codex.txt) | Investigate engineering questions | Scope the question and authorize any execution | Project instructions |
+| [Global Core](COPY-READY.md#global-core) · [TXT](GLOBAL-CORE-v0.3.txt) | Everyday standalone chats | Can edit personal settings | Personalization → Custom instructions |
+| [01 General project](COPY-READY.md#01-general-project) · [TXT](presets/01-general.txt) | Discussion or study | Can edit project instructions | Project instructions |
+| [02 Independent exploration and research](COPY-READY.md#02-independent-exploration-and-research) · [TXT](presets/02-exploration-research.txt) | Compare sources | A research question | Project instructions |
+| [03 Independent software engineering](COPY-READY.md#03-independent-software-engineering) · [TXT](presets/03-engineering-independent.txt) | Discuss engineering design | An identifiable project | Project instructions |
+| [04 Engineering with Codex](COPY-READY.md#04-engineering-with-codex) · [TXT](presets/04-engineering-codex.txt) | Delegate repository work | Confirm checkout, client and authority at handoff | Project instructions |
+| [05 Multi-repository work with Codex](COPY-READY.md#05-multi-repository-work-with-codex) · [TXT](presets/05-multi-repository-codex.txt) | Coordinate components | Identify each participating repository | Project instructions |
+| [06 Engineering research with Codex](COPY-READY.md#06-engineering-research-with-codex) · [TXT](presets/06-research-codex.txt) | Investigate engineering questions | Scope the question and authorize any execution | Project instructions |
 
 Choose one preset by purpose. Default use requires no installer, uploaded source, manual assembly or research reading. Codex Minimal / Standard / Strict independently govern the execution client.
 

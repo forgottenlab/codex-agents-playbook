@@ -12,6 +12,8 @@
 > [!IMPORTANT]
 > Community-maintained and opinionated; not an official OpenAI project. Instructions do not provide a security sandbox or replace command review, platform permissions and backups.
 
+[Quick Start](#quick-start) · [Copy-ready ChatGPT Instructions](chatgpt/governance-v0.3/COPY-READY.md) · [Agent Installation](#-install-the-codex-profile) · [Customization](#-customization-and-placeholders) · [Research](docs/research/issue-13/RESEARCH-REPORT.md)
+
 ## ✨ Why this project exists
 
 ChatGPT prepares a bounded task; Codex inspects the actual checkout, executes that task and returns evidence for review. Separating these responsibilities helps keep proposals distinct from repository facts, avoids turning simple commands into agent workflows, and makes continued work easier to review.
@@ -33,7 +35,7 @@ See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.m
 
 ## Quick Start
 
-- **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Open the TXT and paste it into the indicated setting. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Existing Chinese companion](chatgpt/custom-instructions.zh-CN.txt)
+- **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Use the picker for scenarios and paste locations, or open the copy-ready page. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Copy-ready page](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex.** Choose Minimal, Standard or Strict for the execution client and follow the existing installation steps. [Install the Codex profile](#-install-the-codex-profile)
 - **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md)
 
@@ -146,7 +148,7 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to another Cursor home or a 
 
 ## 💬 Copy the ChatGPT instructions
 
-To use the existing companion, open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
+For a new setup, use [governance v0.3](chatgpt/governance-v0.3/COPY-READY.md). Global Core and the existing companion are alternative global instructions. If you want to keep or restore the original paired workflow, open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
 
 The generator enforces this release's 5,000-character budget using conservative UTF-16 counting, including whitespace. The supplied source leaves room below that budget. Verify the field offered by your account; this repository does not test a live ChatGPT UI or change your account settings.
 
