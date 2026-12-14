@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - Documented the split between the exported Grok Bot pack `playbook-strict` and a personal single-file skill already in use. The exported entry still uses the ChatGPT planning sentence and `ALLOW_*` markers. The export was not rewritten.
 - Added a Grok Bot research record for results already on file through 2026-12-14. Open follow-up work stays in issues and is not written up as completed.
+- Corrected that record: `personal-playbook-strict` already tells an ordinary chat not to write a full `.ai` history pack. The exported entry and the shared history module still do not.
 
 ### Added
 

@@ -23,7 +23,7 @@
 - 第 30 行：非平凡、分阶段或持续工作路由到 `modules/history.md`。
 - 第 38 行：按任务选择模型；不要默认 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast。助手不能锁定界面中的模型选择器。`git log -S` 显示这段模型文字随 PR #8 的提交 `95a51ba` 进入该文件。
 
-共享 [`profiles/strict/personal-rules/history.md`](../../../profiles/strict/personal-rules/history.md) 第 45–55 行仍要求完整的 `.ai/history/` 目录，包括 `prompt.md`、`plan.md`、`conversation.md`、`result.md`、`summary.md`、`metadata.md` 和 `logs/commands.md`。Codex、Grok Build 和 Cursor 使用同一份模块。本记录不把“普通 Grok Bot 对话可以不写这个包”写成已有结果。
+共享 [`profiles/strict/personal-rules/history.md`](../../../profiles/strict/personal-rules/history.md) 第 45–55 行仍要求完整的 `.ai/history/` 目录，包括 `prompt.md`、`plan.md`、`conversation.md`、`result.md`、`summary.md`、`metadata.md` 和 `logs/commands.md`。Codex、Grok Build 和 Cursor 使用同一份模块。导出入口因此仍把非平凡工作送进完整历史包。个人技能里的普通聊天豁免不在这两份仓库文件中。
 
 ## 已经写进文档的局限
 
@@ -58,12 +58,14 @@
 
 这些决定没有写进 `profiles/grok-bot/strict/SKILL.md`。导出入口因此仍与个人技能不一致。这是 2026-12-14 的文件事实，不是待办已经完成。
 
+普通聊天的历史包豁免早于这次修订。维护者确认，`personal-playbook-strict` 在 2026-12-14 的编辑之前已经有这句：「普通聊天不要强制写完整的 `.ai` 历史包，以免浪费额度并写到错误的机器上。」本会话没有打开该文件，也没有用实机会话证明这句被遵循。导出入口和共享 history 模块仍把非平凡工作送进完整历史包。
+
 ## 本记录不包含的事项
 
 下列事项没有结果，不记成研究结论。它们若继续做，分别由已开的 Issue 跟踪，而不是由本文宣布完成：
 
 - 把导出入口改成与上述确认式授权、单次会话和短交接一致：[Issue #20](https://github.com/forgottenlab/codex-agents-playbook/issues/20)。
-- 普通 Grok Bot 对话不写完整 `.ai` 历史包：[Issue #21](https://github.com/forgottenlab/codex-agents-playbook/issues/21)。2026-12-14 的个人技能更新没有加入这条例外。
+- 把同样的普通聊天豁免写进导出包 `playbook-strict` 和 `profiles/grok-bot/strict/SKILL.md`：[Issue #21](https://github.com/forgottenlab/codex-agents-playbook/issues/21)。个人技能里已经有这句。共享 history 模块仍要求完整历史包。
 - 本会话没有跑 Grok Bot 实机会话，所以不能证明常驻行为或任一技能在新对话里被加载并遵循。
 - Grok CLI 升到 2026-11-29 正式布局、以及 Cursor User Rules 是否已粘贴，都没有新的完成记录。
 
@@ -75,4 +77,4 @@ Merged PR #8 (`4d03e9a`, 2026-11-30) added the `playbook-strict` skill export. P
 
 A same-day owner check, not repeated in this repository session and cited without machine paths, found no `~/.grok` rules file for Grok Bot, both a personal single-file skill and the exported pack present, an old Grok CLI layout from 2026-11-16 rather than `rules/playbook-entry.md` plus `playbook/modules/`, and a Cursor user-level Strict install dated 2026-12-01. Whether account User Rules were pasted was not visible on disk.
 
-Decisions applied the same day in Grok Bot standing behavior and `personal-playbook-strict`, and not re-read here, use explicit confirmation instead of `ALLOW_*`, treat the personal skill as authoritative unless the exported pack is requested, and limit a handoff to one short in-scope next step without an unsolicited either-or menu. Issues #20 and #21 track the export alignment and the ordinary-chat history-pack exemption. Neither is a completed result.
+Decisions applied the same day in Grok Bot standing behavior and `personal-playbook-strict`, and not re-read here, use explicit confirmation instead of `ALLOW_*`, treat the personal skill as authoritative unless the exported pack is requested, and limit a handoff to one short in-scope next step without an unsolicited either-or menu. The owner states that, before that edit, the personal skill already contained: “普通聊天不要强制写完整的 `.ai` 历史包，以免浪费额度并写到错误的机器上。” This session did not open that file and did not run a live chat, so the sentence is not proof the exemption is followed. The exported entry and the shared history module still route non-trivial work into a full history pack. Issue #20 tracks export alignment for confirmation and handoff. Issue #21 tracks copying the history exemption into the export. Neither of those export changes is a completed result.
