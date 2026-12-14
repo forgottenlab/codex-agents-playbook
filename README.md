@@ -37,7 +37,7 @@ See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.m
 
 - **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Use the picker for scenarios and paste locations, or open the copy-ready page. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Copy-ready page](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex.** Choose Minimal, Standard or Strict for the execution client and follow the existing installation steps. [Install the Codex profile](#-install-the-codex-profile)
-- **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md)
+- **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md). Grok Bot results through 2026-12-14 are recorded separately. [Grok Bot record](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
 
 ## 🚀 What is included
 
@@ -117,6 +117,8 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to select a fixture or anoth
 ## Install the Grok Bot skill
 
 Grok Bot has no `~/.grok` rules file. `-Client GrokBot` supports only the global Strict layout and uses the same Strict modules and private settings as Grok Build. The installed result is a skill pack named `playbook-strict`. Grok Bot loads `SKILL.md`. Its seven companion files live in `modules/` and are read on demand. Public templates keep placeholders such as `{{WORKSPACE_ROOT}}`, `{{PROJECTS_DIR}}` and `{{PREFERRED_LANGUAGE}}`. Supply private settings and preview the resolved directory before installing.
+
+This installer writes only that exported pack. The entry in this repository still uses the shared Strict wording, including a ChatGPT planning sentence and `ALLOW_*` markers. A personal single-file skill can also be installed; when standing behavior names it, that skill is the one to load. See [two skills](docs/CUSTOMIZATION.md#two-grok-bot-strict-skills).
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
@@ -202,7 +204,7 @@ Use your own values in private settings, starting from [the example](examples/us
 
 ## 🛡️ Authorization and privacy boundaries
 
-Strict's `ALLOW_REMOTE_READONLY=true`, `ALLOW_REMOTE_VALIDATE=true`, `ALLOW_DEPLOY=true` and `ALLOW_SECRET_FILE_MOVE=true` are task-policy signals. They do not grant OS permissions, authenticate an account or override platform controls. A marker authorizes only its stated scope.
+Strict's `ALLOW_REMOTE_READONLY=true`, `ALLOW_REMOTE_VALIDATE=true`, `ALLOW_DEPLOY=true` and `ALLOW_SECRET_FILE_MOVE=true` are task-policy signals. They do not grant OS permissions, authenticate an account or override platform controls. A marker authorizes only its stated scope. The exported Grok Bot skill entry still requires those markers. A personal Grok Bot skill already in use can authorize the same remote reads, remote validation, deployment, and secret-file moves by explicit confirmation instead. That confirmation rule is not in the exported entry. See [two skills](docs/CUSTOMIZATION.md#two-grok-bot-strict-skills).
 
 Never publish `.local/`, `.ai/`, rendered private files, credentials, session files or private operational records. Regex scans cannot prove absence of personal data: independently review names, paths, hosts, email addresses, project references and links.
 

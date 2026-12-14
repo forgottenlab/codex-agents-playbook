@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Documented the split between the exported Grok Bot pack `playbook-strict` and a personal single-file skill already in use. The exported entry still uses the ChatGPT planning sentence and `ALLOW_*` markers. The export was not rewritten.
+- Added a Grok Bot research record for results already on file through 2026-12-14. Open follow-up work stays in issues and is not written up as completed.
+
 ### Added
 
 - Added the ChatGPT governance v0.3 configuration picker, six complete project presets and Issue #13 research evidence. The public collaboration rules cover optional chat naming and review of predicted task drafts.

@@ -48,7 +48,7 @@ Use `-Client GrokBot -Profile strict -SettingsPath <settings>` with the installe
 
 The installer renders the public skill entry and the seven shared Strict companions with your settings and checks all seven routes before writing. Each route is relative to `playbook-strict/SKILL.md`. The seven companion files live in `modules/` and are read on demand. A missing required module stops the work that depends on it. To customize workflow text, edit the Grok Bot entry template or the shared Strict module source in your checkout. Shared module edits also affect future Codex Strict, Grok Build and Cursor renders. Keep private values in the settings file. Public templates keep their placeholders.
 
-Grok Build writes `rules/playbook-entry.md` and `playbook/modules/` under a Grok home. Grok Bot writes this skill pack because it has no `~/.grok` rules file. The shared modules keep the Codex Strict wording. Where a module assigns work to Codex, Grok Bot does that work. The entry also covers model choice: choose by the task, do not default to Auto, and do not use fast when Auto is selected unless the user explicitly asks. The assistant cannot lock the UI model picker.
+Grok Build writes `rules/playbook-entry.md` and `playbook/modules/` under a Grok home. Grok Bot writes this skill pack because it has no `~/.grok` rules file. The shared modules keep the Codex Strict wording. Where a module assigns work to Codex, Grok Bot does that work. The entry also covers model choice: choose by the task, do not default to Auto, and do not use fast when Auto is selected unless the user explicitly asks. The assistant cannot lock the UI model picker. A personal single-file skill may sit beside this pack. See [two skills](#two-grok-bot-strict-skills).
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
@@ -69,6 +69,14 @@ Use the skills root and batch ID printed by the installer. Restore newer batches
 
 Recovery checks the batch before writing. It skips files already at their prior hash, restores replaced files and removes files created by the batch if their installed hashes still match. A later manual edit or damaged required backup stops recovery. Resolve the difference before retrying. Recovery can be resumed and leaves backups and directories in place. Restoring this batch requires `-Client GrokBot`.
 
+### Two Grok Bot Strict skills
+
+This installer writes only the exported pack `playbook-strict`: `SKILL.md` plus seven modules. The entry in this repository still says ChatGPT handles planning and review, and it still requires the `ALLOW_*` task markers. Non-trivial work still routes to the shared history module, which asks for a full `.ai` history pack. Model choice is already in that entry, as described above.
+
+A personal single-file skill can be installed beside that pack. One installation uses the name `personal-playbook-strict`. It has no `modules/` directory. This repository does not create, rename, or delete it. On 2026-12-14 that installation's standing behavior was set to load the personal skill for repository work, and not to load `playbook-strict` as well unless the user asks for the exported pack. The same update authorizes sensitive remote actions by stating the action and waiting for explicit confirmation. It does not require `ALLOW_*` markers. A handoff from that behavior gives at most one short next step when it is still in scope, and it does not end with an unsolicited either-or menu.
+
+Those personal-skill and standing-behavior rules are not the text of the exported entry. Rewriting the export to match them is [open work](https://github.com/forgottenlab/codex-agents-playbook/issues/20). Exempting an ordinary Grok Bot chat from the full history pack is also not done; the 2026-12-14 personal-skill update did not add that exemption. It is tracked separately: [history pack](https://github.com/forgottenlab/codex-agents-playbook/issues/21). Dates, files, and evidence grades are in [the Grok Bot record](research/grok-bot-2026-12/RESEARCH-RECORD.md). Installing either skill still does not prove a live session loaded or followed it. That limit is unchanged: [usage and compliance limits](#grok-bot-usage-and-compliance-limits).
+
 ### Grok Bot usage and compliance limits
 
 Installing the skill, discovering it in a session, calling it, reading its modules, and following project or central standards are **different steps**. A successful install only places files in the skills library. Grok Bot still has to load `playbook-strict`, read the companions the task triggers (for example `modules/git-safety.md` before Git or GitHub work), and then apply the repository's own guidance plus any central engineering standards you intentionally adopt.
@@ -79,7 +87,7 @@ Installing the skill, discovering it in a session, calling it, reading its modul
 Load the playbook-strict skill first. Read the git-safety module before any Git or GitHub work. Locate this repository's contribution guide, issue/PR templates, and any engineering handbook the project adopts. Follow those sources when drafting commits, issues, or pull requests. Report which skill and files you actually loaded.
 ```
 
-Adjust the wording for your client. An explicit load is recommended for high-risk steps; it does not by itself guarantee compliance.
+Adjust the wording for your client. If standing behavior already names a personal single-file skill, ask for that skill. Ask for `playbook-strict` when you want this exported pack. An explicit load is recommended for high-risk steps; it does not by itself guarantee compliance.
 
 **Locating standards.** Start with the repository you are changing: `AGENTS.md`, `CONTRIBUTING.md`, issue and pull request templates, and docs the project points to. If the project adopts an owner- or organization-level default community health set (for example a public `.github` repository that supplies default templates), read those files when the project itself has no local copies. Name the sources you relied on in the draft or handoff. Do not treat one organization's private layout as required for every user of this playbook.
 

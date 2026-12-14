@@ -48,7 +48,7 @@ Minimal、Standard、Strict 是**互斥选择的安装档位**，不是同时生
 
 安装器使用私有设置渲染公开技能入口及七个共享 Strict 模块，并在写入前检查全部七条路由。每条路径相对于 `playbook-strict/SKILL.md`。七份详细模块位于 `modules/`，由入口提示按需读取。缺少必需模块时，停止依赖该模块的工作。定制工作流时可修改检出目录中的 Grok Bot 入口模板或共享 Strict 模块源文件。修改共享模块也会影响以后渲染的 Codex Strict、Grok Build 和 Cursor 产物。私人值保存在设置文件中。公开模板保留占位符。
 
-Grok Build 把 `rules/playbook-entry.md` 和 `playbook/modules/` 写入 Grok home。Grok Bot 写入上述技能包，因为它没有 `~/.grok` 规则文件。共享模块仍沿用 Codex Strict 的表述。模块把工作交给 Codex 时，由 Grok Bot 完成。入口另说明模型选择：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast。助手不能锁定界面中的模型选择器。
+Grok Build 把 `rules/playbook-entry.md` 和 `playbook/modules/` 写入 Grok home。Grok Bot 写入上述技能包，因为它没有 `~/.grok` 规则文件。共享模块仍沿用 Codex Strict 的表述。模块把工作交给 Codex 时，由 Grok Bot 完成。入口另说明模型选择：按任务选择模型，不要默认使用 Auto；已经使用 Auto 时，除非用户明确要求，不要使用 fast。助手不能锁定界面中的模型选择器。个人单文件技能可以与此技能包并存。详见[两套技能](#grok-bot-上的两套-strict-技能)。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
@@ -69,6 +69,14 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 恢复会先检查整批文件。已处于原状态的路径会跳过。校验通过后，还原被替换的文件，并移除本批新建且内容仍匹配的文件。遇到后来人工修改的文件或损坏的必需备份时，先处理差异再重试。恢复可接续执行，备份和目录保留。恢复这一批次必须带上 `-Client GrokBot`。
 
+### Grok Bot 上的两套 Strict 技能
+
+此安装器只写入导出包 `playbook-strict`：`SKILL.md` 加七个模块。本仓库里的入口仍写着 ChatGPT 负责规划与复查，并仍要求 `ALLOW_*` 任务标记。非平凡工作仍路由到共享历史模块，该模块要求写入完整的 `.ai` 历史包。模型选择已经写在该入口里，见上文。
+
+导出包旁边可以另装一份个人单文件技能。已有一份安装使用的名称是 `personal-playbook-strict`。它没有 `modules/` 目录。本仓库不创建、不重命名、不删除它。2026-12-14，该安装的常驻行为改为：仓库类任务加载这份个人技能，除非用户明确要求导出包，否则不同时加载 `playbook-strict`。同一次更新把敏感远程操作改为先说明再等明确确认，不要求 `ALLOW_*` 标记。该行为下的交接最多给一个仍在范围内的短下一步，不以未经请求的二选一收尾。
+
+这些个人技能和常驻行为规则不是导出入口的正文。把导出入口改成与它们一致，是[尚未完成的工作](https://github.com/forgottenlab/codex-agents-playbook/issues/20)。普通 Grok Bot 对话免写完整历史包也还没有落地；2026-12-14 的个人技能更新没有加入这条例外。它另行跟踪：[历史包](https://github.com/forgottenlab/codex-agents-playbook/issues/21)。日期、文件和证据档见 [Grok Bot 记录](research/grok-bot-2026-12/RESEARCH-RECORD.md)。安装其中任一技能，仍然不能证明真实会话已经加载或遵循它。这一局限没有改变，见[使用方式与遵循局限](#grok-bot-使用方式与遵循局限)。
+
 ### Grok Bot 使用方式与遵循局限
 
 安装技能、在会话中发现技能、实际调用技能、读取模块，以及遵循项目或中央规范，是**不同环节**。安装成功只表示文件已写入技能库。Grok Bot 仍需要加载 `playbook-strict`，按任务读取被触发的配套模块（例如在 Git 或 GitHub 操作前读取 `modules/git-safety.md`），再应用当前仓库自身的指导，以及你明确采用的中央工程规范。
@@ -79,7 +87,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 请先加载 playbook-strict 技能。在任何 Git 或 GitHub 操作前读取 git-safety 模块。定位本仓库的贡献指南、Issue/PR 模板，以及项目采用的工程手册。起草提交、Issue 或 Pull Request 时遵循这些来源，并报告实际加载的技能与文件。
 ```
 
-可按所用客户端调整措辞。显式调用是高风险步骤的推荐做法，本身不能保证规范一定被遵循。
+可按所用客户端调整措辞。若常驻行为已经指定一份个人单文件技能，就要求加载那份技能。需要这份仓库导出包时，再要求加载 `playbook-strict`。显式调用是高风险步骤的推荐做法，本身不能保证规范一定被遵循。
 
 **定位规范。** 从正在修改的仓库开始：`AGENTS.md`、`CONTRIBUTING.md`、Issue / Pull Request 模板，以及项目指向的文档。若项目采用账户或组织级的默认社区健康文件（例如由公开 `.github` 仓库提供默认模板），且仓库本地没有对应副本，再读取那些默认文件。在草稿或交接中写明依据的来源。不要把某一组织的私人布局写成所有 playbook 使用者的必需条件。
 
