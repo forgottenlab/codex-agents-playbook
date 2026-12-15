@@ -75,7 +75,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 导出包旁边可以另装一份个人单文件技能。已有一份安装使用的名称是 `personal-playbook-strict`。它没有 `modules/` 目录。本仓库不创建、不重命名、不删除它。2026-12-14，该安装的常驻行为改为：仓库类任务加载这份个人技能，除非用户明确要求导出包，否则不同时加载 `playbook-strict`。同一次更新把敏感远程操作改为先说明再等明确确认，不要求 `ALLOW_*` 标记。该行为下的交接最多给一个仍在范围内的短下一步，不以未经请求的二选一收尾。在这次修订之前，个人技能里已经有一句：普通聊天不要强制写完整的 `.ai` 历史包，以免浪费额度并写到错误的机器上。
 
-这些确认和交接规则不是导出入口的正文。把导出入口改成与它们一致，是[尚未完成的工作](https://github.com/forgottenlab/codex-agents-playbook/issues/20)。普通聊天免写完整历史包已经在个人技能里。导出入口和共享历史模块仍把非平凡工作送进完整历史包。把同样的豁免写进导出包，仍是[尚未完成的工作](https://github.com/forgottenlab/codex-agents-playbook/issues/21)。个人技能里的这句话不能证明实机会话已经遵循它。日期、文件和证据档见 [Grok Bot 记录](research/grok-bot-2026-12/RESEARCH-RECORD.md)。安装其中任一技能，仍然不能证明真实会话已经加载或遵循它。这一局限没有改变，见[使用方式与遵循局限](#grok-bot-使用方式与遵循局限)。
+这些确认和交接规则不是导出入口的正文。把导出入口改成与它们一致，是[尚未完成的工作](https://github.com/forgottenlab/codex-agents-playbook/issues/20)。普通聊天免写完整历史包已经在个人技能里。导出入口和共享历史模块仍把非平凡工作送进完整历史包。把同样的豁免写进导出包，仍是[尚未完成的工作](https://github.com/forgottenlab/codex-agents-playbook/issues/21)。个人技能里的这句话不能证明实机会话已经遵循它。日期、文件和证据档见 [Grok Bot 记录](research/grok-bot-2026-12/RESEARCH-RECORD.md)。2026-12-15 的封闭治理实验以 LIMITED ADOPTION 结项：普通仓库任务可继续使用已安装的个人技能；正式常驻行为未安装；公开导出包在该实验中未改。个人技能的实机表现不能证明公开导出包已验证。安装其中任一技能，仍然不能证明真实会话已经加载或遵循它。这一局限没有改变，见[使用方式与遵循局限](#grok-bot-使用方式与遵循局限)。
 
 ### Grok Bot 使用方式与遵循局限
 

@@ -37,7 +37,7 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 
 - **ChatGPT** 普通聊天可复制 Global Core，项目按用途选一份完整预设。选择页列明场景和粘贴位置，复制页可直接展开正文。[配置选择入口](chatgpt/governance-v0.3/README.zh-CN.md) · [直接复制](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex** 按执行端所需保障选择 Minimal、Standard 或 Strict，沿用现有安装步骤。[安装 Codex 档位](#-安装-codex-档位)
-- **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)。Grok Bot 到 2026-12-14 为止的已有结果另行记录。[Grok Bot 记录](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
+- **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)。Grok Bot 到 2026-12-15 为止的已有结果另行记录。[Grok Bot 记录](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
 
 ## 🚀 当前包含的内容
 

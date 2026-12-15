@@ -37,7 +37,7 @@ See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.m
 
 - **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Use the picker for scenarios and paste locations, or open the copy-ready page. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Copy-ready page](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex.** Choose Minimal, Standard or Strict for the execution client and follow the existing installation steps. [Install the Codex profile](#-install-the-codex-profile)
-- **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md). Grok Bot results through 2026-12-14 are recorded separately. [Grok Bot record](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
+- **Research.** Inspect the observations, counterexamples and limits behind the configuration. [Research report in Chinese](docs/research/issue-13/RESEARCH-REPORT.md). Grok Bot results through 2026-12-15 are recorded separately. [Grok Bot record](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
 
 ## 🚀 What is included
 
