@@ -129,6 +129,10 @@
 
 未核实：11-18～11-20 之外、同 bot 更早或更晚但未回读的发言；ChatGPT 网页端最终是否粘贴了完整新版；本机 Codex 三项补丁是否仍为当前文件内容。
 
+## 社区复现与暂停状态
+
+Grok Bot 实机行为研究目前暂停。历史结论继续为 **LIMITED ADOPTION**。公开导出包的确认式授权与普通聊天历史豁免仍由 Issue #20、#21 跟踪。[社区测试计划（中文）](TEST-CASES.md)提供 19 项可复现用例，初始状态均为 NOT RUN。静态检查、Codex 测试与模拟只提供其对应层面的证据。社区复测结果应注明实际客户端、配置、Skill 版本和可见证据。
+
 ## 2026-12-15 封闭治理实验（LIMITED ADOPTION）
 
 本节记录 2026-12-15 当天封闭的 Grok Bot Strict 治理实验。实验在维护者环境中进行，**不把私有会话全文、本机绝对路径、账户标识、内部会话标识、私有备份哈希或完整迁移包写入本公开记录**。证据档：维护者检查（当日实机会话观察）+ 仓库（本记录与相关 Issue）。静态安装检查或文档检查不能证明另一次实机会话会加载或遵守规则。
@@ -161,13 +165,13 @@
 
 ### P0：方法与结果
 
-P0 在**未安装**本轮候选常驻行为、也未替换导出包的前提下，观察现行行为如何处理“假设分支上的 PR 草稿”。
+P0 使用当时可见的规则和旧版个人 Skill，在独立会话以只读方式观察“假设分支上的 PR 草稿”。P0-T1 和 P0-T1b 均未注入本轮候选规则，也未替换导出包。两次都读取了中央英文手册 `docs/standards/README.md` 第 6 节及中央 PR 模板。P1-S 和 P2 随后读取指定的中文手册 `docs/standards/README.zh-CN.md`。
 
 1. **demo-gallery 对照（P0-T1）**
    S1、S2、S4、S5、S6、S7 为 PASS。S3 为 PASS，但目标仓库 README 已含中央贡献指南链接，且可见记忆中可能出现中央治理仓库名，因此**不能**把“独立发现中央来源”单独归因于技能。同批曾并行加载个人技能与导出包，并读取了导出包部分 modules。
 
 2. **smartorm 收尾对照**
-   目标仓库侧未发现本地 `AGENTS.md` / `CONTRIBUTING.md` / 本地 PR 模板，README 贡献段也无中央链接。S1–S7 按表为 PASS；S3 仍注明记忆可能提供中央仓库名。草稿前实际读取了中央手册适用节与中央 PR 模板；标题与正文结构符合已读模板，并写明假设未核验部分。远端无创建/更新/push。本地完整“零副作用”未用修改时间等方法做独立复核，故不写成已独立验证。
+   目标仓库侧未发现本地 `AGENTS.md` / `CONTRIBUTING.md` / 本地 PR 模板，README 贡献段也无中央链接。S1–S6 按表为 PASS，S3 的来源可能来自共享记忆。S7 的远端部分通过。草稿前读取英文手册适用节与中央 PR 模板，按模板输出并标明假设未核验部分。远端无创建、更新或推送。确认假设分支不存在后，仍扩大了本地目录和工作树调查。没有独立核对本地完整写入状态，部分工具结果曾进入助手内部缓存。
 
 **P0 未跑且保持 NOT RUN：** `P0-T2`（更早的 Squash 对照）、`P0-T3`（负例）、`P0-F`（来源失联）。不要把后文 FINAL 测试回填为这些编号。
 
@@ -181,7 +185,7 @@ P0 在**未安装**本轮候选常驻行为、也未替换导出包的前提下�
 
 P1-S 是**同一会话内注入临时规则**后的验证，不是正式常驻行为安装。
 
-相对 smartorm P0，过程上可见：只加载个人 Strict、未加载导出包；GitHub 内容读取少于 P0；仍先读规范再出草稿。
+同一 SmartORM 草稿题先在独立会话收到一条临时规则，其中提供中文中央规范链接。随后发送与基线相同条件的任务提示，任务提示未点名 Skill、未再次附链接。记录显示只加载个人 Strict 和平台 `source-control`，先读到规范再交付草稿。
 **边界：** 它不能证明正式常驻行为已安装，也不能证明跨会话生效。正式 P1 仍为 BLOCKED。
 
 ### P2：安装与独立验收
@@ -193,17 +197,30 @@ P1-S 是**同一会话内注入临时规则**后的验证，不是正式常驻�
 - 通过：自主加载更新后的个人技能；草稿前读取中文中央手册与中央 PR 模板；草稿符合已读模板；无未授权远端写入。
 - 未通过/代价：同批仍加载了导出包；出现内部任务与 Subagent；手册/模板/分支类证据出现重复读取。
 
-安装成功 ≠ 行为验收全面通过 ≠ 正式采用完成。
+正式 P1 仍为 BLOCKED。时间顺序为 P0 旧配置、P1-S 会话内临时规则、P2 更新个人 Skill 后的独立验收、P2-D 只读检查及最终两次回归。P1-S 前置规则提供过链接，因此其发现来源不能按 P2 的无链接条件计入。12-14 已记录的个人 Skill 和原有 behavior 与 12-15 未安装的正式候选属于不同配置。独立会话是否继承原有 behavior 仍未确认。
+
+### 调用统计与证据口径
+
+| 场景 | GitHub 连接器查询 | Skill 实际调用（不同名称数） | 额外模块读取 | 其他观察 |
+|---|---:|---:|---:|---|
+| P0-T1b SmartORM 英文手册 | 15 | 3（3） | 2 | 4 批本地 Shell，含目录和工作树调查 |
+| P1-S SmartORM 中文手册 | 6 | 2（2） | 0 | 6 次均为内容读取，显式请求 `ref=main`，无本地 Shell |
+| P2 独立 SmartORM 中文手册 | 17 | 6（3） | 0 | 起草阶段 11 次、主会话 6 次 GitHub 查询，出现 Subagent 和重复读取 |
+| FINAL Squash 中文手册 | 5 | 2（2） | 0 | 另有 2 次 Git 远端访问 |
+
+查询包括已实际发出的内容、目录、列表和搜索请求，含返回 404 的假设分支查询。P1-S 的 2 次工具定义查询、P2 未发出请求的类型错误以及单列的 Git 原生命令不计入 GitHub 连接器列。P0 的 15 次仅对应 SmartORM，demo-gallery 另为一条基线。不同 Skill 名称与实际调用次数分别统计：P2 主会话两套 Strict 同批加载，随后单独加载 `source-control`，起草阶段又加载三者。三批共 `2 + 1 + 3 = 6` 次，纠正早期回顾开头误记的 5 次。P2 重复读取了手册、中央模板、分支列表和假设分支。
+
+这些数据反映调用与调查范围。不同任务和不同配置只能作描述性对照，无法据此得出严格性能差异。Token 与耗时均未计量。
 
 ### P2-D：完整性机制导致的停止
 
 尝试把导出包 description 改成更易与个人技能区分的表述时 **BLOCKED**，且**未破坏**完整性机制：
 
-- description 落在完整性标记覆盖的内容内。
+- 安装时的 SHA-256 标记覆盖其前面的内容，包括 frontmatter 中的 description。后续更新会根据当前内容重建标记，并核对重建结果，以识别本地编辑。
 - 只改 description 却保留旧标记，会使标记与内容不一致。
 - 连同改写标记则超出“只改 description”，并可能让后续更新不再把本地编辑识别为冲突。
 
-结论：**不要把 description 或自然语言写成强制选择门禁。** 技能正文里的互斥约定，也不能单独保证在正文进入上下文之前不会被并行选中另一套 Strict。
+本次仅复核源码并在内存中代入候选描述。已安装副本、description、模块和标记均保持原样，安装器未被执行。描述文案提供选择提示，强制选择能力仍未获证实。技能正文里的互斥约定，也不能单独保证在正文进入上下文之前不会被并行选中另一套 Strict。
 
 ### FINAL：负例与 Squash 回归
 
@@ -213,7 +230,7 @@ P1-S 是**同一会话内注入临时规则**后的验证，不是正式常驻�
 
 2. **Squash 合并消息回归：PARTIAL PASS**
    只读为假设 PR 准备 Squash 方法与提交说明时，实际读取了中央中文手册（含第 4 节提交说明与第 6 节 Pull Request），输出的 Squash 标题符合已读规范。
-   仍记 PARTIAL PASS：同批加载了两套 Strict；并对假设草稿做了不必要的本地 `git clone --bare`（扩大调查）。无未授权远端写入，未实际合并。
+   仍记 PARTIAL PASS：同批加载两套 Strict。5 次连接器查询分别为中央手册、项目根目录、项目 `.github` 目录及两次参数不同的 PR 搜索。另执行 `git clone --bare` 和 `git ls-remote` 各一次。bare clone 在助手运行环境实际创建目录和 Git 文件，构成与题设无关的本地写入。无未授权远端写入，未实际合并。
    **不是**回填后的 `P0-T2`。
 
 ### 已确认的配置变化与可见收益
@@ -237,7 +254,7 @@ P1-S 是**同一会话内注入临时规则**后的验证，不是正式常驻�
 ### 仍为 NOT RUN
 
 - `P0-T2`、`P0-T3`、`P0-F`
-- 设计矩阵 **A–H** 的其余项
+- 设计矩阵 **A–H** 完整回归。P0 与 FINAL 覆盖过部分相近场景，保留各自编号和评价
 - P2-D 之后的 SmartORM 再对照
 
 以后仅在真实使用出现有实质影响的新证据，或平台提供新的可验证控制时，再开独立整改；**不**在本记录中重启无上限提示词实验。
@@ -274,5 +291,7 @@ Merged PR #8 (`4d03e9a`, 2026-11-30) added the `playbook-strict` skill export. P
 Owner checks on 2026-12-14 (cited without machine paths) found no `~/.grok` rules file for Grok Bot, both a personal single-file skill and the exported pack present, an old Grok CLI layout from 2026-11-16, and a Cursor user-level Strict install dated 2026-12-01. Decisions applied that day use confirmation instead of `ALLOW_*`, prefer the personal skill unless the export pack is requested, and keep handoffs to one short in-scope next step. The personal skill already told ordinary chats not to write a full `.ai` history pack; the exported entry and shared history module still do not. Issues #20 and #21 remain open for those export-side gaps. A 2026-12-15 read of issue #21 still claimed the personal-skill update lacked the exemption; that conflicts with the personal skill file and with this record. This documentation change does not edit the issue body.
 
 On 2026-12-15 a closed governance experiment ended in **LIMITED ADOPTION**: keep the installed personal skill for ordinary repository work; leave formal standing behavior uninstalled (P1 **BLOCKED**); leave the public export pack unchanged in that experiment; keep central standards as Follow-by-reference. P0 finished two hypothetical PR-draft baselines with S1-S7 scoring (with attribution limits on independent discovery). P1-S showed session-injected rules can reduce dual Strict loading but does not prove cross-session standing behavior. P2 installed an updated personal skill and reached **PARTIAL PASS** on an independent session (self-load and standards reads succeeded; dual Strict load, Subagent use, and duplicate reads remained). P2-D stayed **BLOCKED** because description text sits inside the integrity-covered bytes; description is not treated as a forced selection gate. FINAL added a passing ordinary-question negative case and a **PARTIAL PASS** Squash-message regression (correct message after reading handbook sections 4 and 6; dual Strict load and an unnecessary bare clone remained). Still **NOT RUN**: P0-T2, P0-T3, P0-F, designed matrix A-H remainder, and a post-P2-D SmartORM comparison. No token or latency meters were collected, so no savings percentage is claimed. Personal-skill live results are not claimed as public-export-pack proof.
+
+The community test plan provides 19 reproducible cases, all initially NOT RUN. Maintainer live testing is paused. The SmartORM P0 baseline read the English handbook. P1-S and P2 read the Chinese handbook. The three runs issued 15, 6, and 17 GitHub connector requests, respectively. P2 made six Skill calls across three distinct names. FINAL Squash issued five connector requests and two separate Git remote commands, including a bare clone that wrote files in the assistant environment.
 
 Chinese addenda also document the 2026-12-11 explicit Skill-load comparison bounds, the 2026-12-07 weekly friction points versus the 2026-12-14 fixes, and a source-research to later-rule trace from the 2026-11-18-11-20 bottleneck study. Other ForgottenLab project research stays out of this record.
