@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Documented the split between the exported Grok Bot pack `playbook-strict` and a personal single-file skill already in use. The exported entry still uses the ChatGPT planning sentence and `ALLOW_*` markers. The export was not rewritten.
+- Extended the Grok Bot research record through 2026-12-15 with a closed governance experiment that ended in LIMITED ADOPTION. Formal standing behavior stayed BLOCKED; the public export pack was not rewritten in that experiment; open export-side follow-ups remain in issues #20 and #21.
+- Recorded methods and limits from that experiment: S1-S7 scoring, P1-S evidence boundaries, P2 PARTIAL PASS counterexamples (dual Strict load, Subagent, duplicate reads, unnecessary bare clone), a P2-D integrity stop, FINAL negative and Squash regression results, and an explicit NOT RUN list. No token or latency savings claim.
+- Corrected earlier wording in that record: `personal-playbook-strict` already tells an ordinary chat not to write a full `.ai` history pack. The exported entry and the shared history module still do not.
+
 ### Added
 
 - Added the ChatGPT governance v0.3 configuration picker, six complete project presets and Issue #13 research evidence. The public collaboration rules cover optional chat naming and review of predicted task drafts.

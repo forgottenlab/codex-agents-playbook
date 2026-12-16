@@ -37,7 +37,7 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 
 - **ChatGPT** 普通聊天可复制 Global Core，项目按用途选一份完整预设。选择页列明场景和粘贴位置，复制页可直接展开正文。[配置选择入口](chatgpt/governance-v0.3/README.zh-CN.md) · [直接复制](chatgpt/governance-v0.3/COPY-READY.md)
 - **Codex** 按执行端所需保障选择 Minimal、Standard 或 Strict，沿用现有安装步骤。[安装 Codex 档位](#-安装-codex-档位)
-- **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)
+- **研究** 可查看配置背后的观察、反例与限制。[公开研究报告](docs/research/issue-13/RESEARCH-REPORT.md)。Grok Bot 到 2026-12-15 为止的已有结果另行记录。[Grok Bot 记录](docs/research/grok-bot-2026-12/RESEARCH-RECORD.md)
 
 ## 🚀 当前包含的内容
 
@@ -117,6 +117,8 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 ## 安装 Grok Bot 技能
 
 Grok Bot 没有 `~/.grok` 规则文件。`-Client GrokBot` 目前只支持全局 Strict 布局，并使用与 Grok Build 相同的 Strict 模块和私有设置。安装产物是名为 `playbook-strict` 的技能包。Grok Bot 读取 `SKILL.md`，七份详细模块位于 `modules/`，由入口提示按需读取。公开模板保留 `{{WORKSPACE_ROOT}}`、`{{PROJECTS_DIR}}`、`{{PREFERRED_LANGUAGE}}` 等占位符。提供私有设置后，可先预览实际目标目录。
+
+此安装器只写入上述导出包。本仓库里的入口仍使用共享 Strict 表述，包括 ChatGPT 规划句和 `ALLOW_*` 标记。旁边也可以安装一份个人单文件技能；常驻行为指定了它时，就加载那一份。详见[两套技能](docs/CUSTOMIZATION.zh-CN.md#grok-bot-上的两套-strict-技能)。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
@@ -202,7 +204,7 @@ ChatGPT 输入缺失或为空时，生成失败并保留原公开输出。生成
 
 ## 🛡️ 授权与隐私边界
 
-Strict 的 `ALLOW_REMOTE_READONLY=true`、`ALLOW_REMOTE_VALIDATE=true`、`ALLOW_DEPLOY=true` 和 `ALLOW_SECRET_FILE_MOVE=true` 都是任务策略信号，不会授予系统权限、验证账户或覆盖平台控制。每个标记只适用于它声明的范围。
+Strict 的 `ALLOW_REMOTE_READONLY=true`、`ALLOW_REMOTE_VALIDATE=true`、`ALLOW_DEPLOY=true` 和 `ALLOW_SECRET_FILE_MOVE=true` 都是任务策略信号，不会授予系统权限、验证账户或覆盖平台控制。每个标记只适用于它声明的范围。导出的 Grok Bot 技能入口仍要求这些标记。已经在用的个人 Grok Bot 技能可以用明确确认来授权同样的远程读取、远程验证、部署和密钥文件移动。这条确认规则不在导出入口里。详见[两套技能](docs/CUSTOMIZATION.zh-CN.md#grok-bot-上的两套-strict-技能)。
 
 不要公开 `.local/`、`.ai/`、渲染后的私人文件、凭据、会话文件或私有执行记录。正则扫描不能证明没有个人信息，仍需独立检查姓名、路径、主机、邮箱、项目引用和链接。
 
