@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "forgottenlab-governance",
+  "version": "0.1.1-phase.1",
+  "description": "根据目标项目和任务类型，按需核对 ForgottenLab 中央工程规范。",
+  "author": {
+    "name": "ForgottenLab"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ForgottenLab Governance",
+        "shortDescription": "按任务核对 ForgottenLab 工程规范",
+        "longDescription": "为 ForgottenLab 自有项目核对 Git、Issue、PR、文档、发布和许可要求，标注实际参考修订与尚未核实的事项。",
+        "developerName": "ForgottenLab",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "defaultPrompt": [
+          "请只读核对 forgottenlab/codex-agents-playbook 新建 PR 时需要哪些章节，注明依据。",
+          "请帮我审查 ForgottenLab 自有项目的 Release 草稿，区分必需内容和可选建议。"
+        ],
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg"
+      }
+    }
+  }
+}
