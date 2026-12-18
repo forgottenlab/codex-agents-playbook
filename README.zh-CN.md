@@ -180,6 +180,45 @@ pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target CodexSkill -O
 
 [ForgottenLab 图标](plugins/forgottenlab-governance/assets/mark.svg)可随本项目分发。使用图标代表 ForgottenLab 需另行取得许可。
 
+## 在本地配置治理规则
+
+使用 PowerShell 7.2 或更新版本维护自己持有的 `governance.json`。这个实验性命令用于预览任务可以采用哪些规则。ChatGPT 插件和 Codex 技能尚未读取此配置，现有 ForgottenLab 技能及导出仍按原方式工作。
+
+在仓库根目录创建私有目录后，运行初始化问答。也可以通过 `-InputPath` 提供一份完整配置，由命令校验后保存。
+
+```powershell
+New-Item -ItemType Directory -Path .local -Force | Out-Null
+$config = './.local/governance.json'
+$target = 'example-org/example-repo' # 替换为实际目标仓库或 PR 的 base。
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Init -Path $config
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Validate -Path $config
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Preview -Path $config -TargetRepository $target
+```
+
+适用范围可指定 `owner/repo` 或 `owner/*`。为 Git、Issue、Pull Request、公开文档、Release 和 Licensing 设置默认模式，也可以按模块覆盖。
+
+| 模式 | 用途 |
+| --- | --- |
+| `builtin` | 使用 ForgottenLab 中央工程规范。 |
+| `custom` | 只使用用户选定的 GitHub 仓库与规则路径。 |
+| `hybrid` | 组合明确选定的多个来源，可加入保留来源 `forgottenlab`。 |
+| `disabled` | 关闭单个模块并跳过其来源读取。 |
+
+[JSON 示例](examples/governance.example.json)采用虚构的组织和路径，默认使用自定义规范，Release 使用 ForgottenLab，Licensing 组合两个来源，文档模块关闭。请替换示例中的范围、仓库和路径。[v1 Schema](schemas/governance-config.schema.json)描述文件结构。Follow 在当前预览中将分支解析为提交，Pin 使用完整提交 SHA。Snapshot 需要显式批准、原始提交、相对本地路径和 SHA-256。来源失联时会报告缺口，并继续检查独立来源。
+
+`Preview` 默认只列出配置，不发起网络请求。追加 `-ReadPublicRules` 可显式匿名读取公开 GitHub 仓库，`-ReadSnapshots` 用于读取已批准的本地副本。结果记录每个来源请求的 ref、已验证的提交、路径、文件摘要和状态。`ready` 表示所选资料已读取，可核对证据。`applied` 保持为 false，因为没有客户端运行时应用规则。此命令当前不访问 GitHub 私库。
+
+冲突默认采用 `ask`。`{"rules":{"git.subject":"imperative"}}` 形式的结构化 JSON 规则可以使用 `prefer-custom`、`prefer-builtin` 或 `explicit-override` 裁决确定的字面字段。使用最后一种策略时，在 `overrides` 中为每个字段指定胜出来源 ID。混合或不同的 Markdown 证据需要人工确认。来源文件无法授予权限，也无法覆盖项目或宿主的必行要求。
+
+用 `Show` 查看已保存的配置。`Update` 可通过问答选择要修改的默认项、模块或来源，也可用 `-InputPath` 提供完整替换。`Reset` 恢复未配置状态。更新和重置会预览差异，保存时将旧文件备份为同目录的 `.bak-*` 文件。
+
+```powershell
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Update -Path $config -WhatIf
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Reset -Path $config -WhatIf
+```
+
+确认后移除 `-WhatIf` 即可保存。配置损坏时，可使用 `Update -InputPath <备份文件> -Recover`，从先前通过校验的备份恢复。用户配置、备份和私库信息应留在版本控制之外。命令不保存凭据。
+
 ## 🔐 私有源文件到公开快照
 
 ```text

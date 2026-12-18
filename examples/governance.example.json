@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "example-org/*"
+  ],
+  "defaults": {
+    "mode": "custom",
+    "sources": [
+      "team"
+    ]
+  },
+  "sources": {
+    "team": {
+      "repository": "example-org/engineering-handbook",
+      "ref": {
+        "strategy": "follow",
+        "value": "main"
+      },
+      "paths": {
+        "git": "rules/commits.md",
+        "issue": "rules/issues.md",
+        "pullRequest": "rules/pull-requests.md",
+        "licensing": "rules/licensing.md"
+      }
+    }
+  },
+  "modules": {
+    "documentation": {
+      "mode": "disabled"
+    },
+    "release": {
+      "mode": "builtin"
+    },
+    "licensing": {
+      "mode": "hybrid",
+      "sources": [
+        "team",
+        "forgottenlab"
+      ],
+      "conflict": "ask"
+    }
+  }
+}

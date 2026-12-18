@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates. Existing plugin and skill behavior is unchanged.
+
 - Added experimental ForgottenLab engineering skill exports for ChatGPT and Codex. Both use the same maintained skill and produce a build manifest and SHA-256 checksums. The export command previews or writes a standalone bundle.
 
 - Added the ChatGPT governance v0.3 configuration picker, six complete project presets and Issue #13 research evidence. The public collaboration rules cover optional chat naming and review of predicted task drafts.

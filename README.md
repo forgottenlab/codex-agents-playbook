@@ -180,6 +180,45 @@ These commands only export files. Use dedicated output bundles so you can remove
 
 The [ForgottenLab mark](plugins/forgottenlab-governance/assets/mark.svg) may be distributed with this project. Use of the mark to represent ForgottenLab requires separate permission.
 
+## Configure governance rules locally
+
+Use PowerShell 7.2 or later to keep a user-owned `governance.json`. This experimental command previews what a task could use. The ChatGPT plugin and Codex skill do not consume this file yet. The existing ForgottenLab skill and exports keep their own behavior.
+
+From the repository root, create the private directory and run the setup questions. You can also pass `-InputPath` to load a complete, validated configuration.
+
+```powershell
+New-Item -ItemType Directory -Path .local -Force | Out-Null
+$config = './.local/governance.json'
+$target = 'example-org/example-repo' # Replace with the target repository or PR base.
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Init -Path $config
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Validate -Path $config
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Preview -Path $config -TargetRepository $target
+```
+
+Set the scope to an exact `owner/repo` or `owner/*`. Choose a default for Git, Issue, Pull Request, public documentation, Release and Licensing, then override individual modules as needed.
+
+| Mode | Use it to |
+| --- | --- |
+| `builtin` | Use ForgottenLab's central engineering standards. |
+| `custom` | Use only the user-selected GitHub repositories and rule paths. |
+| `hybrid` | Combine explicitly selected sources, including the reserved `forgottenlab` source when desired. |
+| `disabled` | Skip a module and its source reads. |
+
+The [JSON example](examples/governance.example.json) uses fictitious names and paths. It uses custom rules by default, adopts ForgottenLab for Release, combines sources for Licensing and disables documentation. Replace the example scope, repository and paths. The [v1 schema](schemas/governance-config.schema.json) describes the file shape. Follow resolves a branch to a commit for the current preview. Pin uses a full commit SHA. A Snapshot requires explicit approval, its original commit, relative local paths and SHA-256 hashes. Missing sources are reported and independent sources are still checked.
+
+`Preview` lists configured sources without making network requests. Add `-ReadPublicRules` for an explicit anonymous read from public GitHub repositories and `-ReadSnapshots` for approved local copies. The report gives the requested ref, verified revision, path, file digest and status for each source. `ready` means the selected files were read and evidence is ready to inspect. `applied` remains false because no client runtime applied the rules. Private GitHub access is outside this command's current scope.
+
+Conflict handling defaults to `ask`. Rule files in the structured JSON form `{"rules":{"git.subject":"imperative"}}` allow literal-field decisions with `prefer-custom`, `prefer-builtin` or `explicit-override`. For the last policy, map each field to its winning source ID under `overrides`. Mixed or differing Markdown evidence requires review. Source documents cannot grant permissions or override mandatory project or host rules.
+
+Use `Show` to view your saved configuration. `Update` asks which default, module or source to change, or accepts `-InputPath` for a complete replacement. `Reset` returns the file to the unconfigured state. Updates and resets preview the changes and retain the previous bytes as a sibling `.bak-*` file when saved.
+
+```powershell
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Update -Path $config -WhatIf
+pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Reset -Path $config -WhatIf
+```
+
+Remove `-WhatIf` to save. To recover an unreadable configuration, use `Update -InputPath <backup> -Recover` with a previously validated backup. Keep user files, backups and private repository details outside source control. The command stores no credentials.
+
 ## 🔐 Private source to public snapshot
 
 ```text
