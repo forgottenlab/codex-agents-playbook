@@ -158,6 +158,28 @@ The generator enforces this release's 5,000-character budget using conservative 
 
 Review the language, workflow and model-selection guidance before saving. The companion uses model capability categories rather than freezing a model catalog.
 
+## Export the experimental ForgottenLab skill
+
+[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) is the shared source. The ChatGPT target bundles it with [the plugin manifest and icon](plugins/forgottenlab-governance/) as a four-file Agent Plugins ZIP with implicit invocation enabled. The Codex target exports a standalone skill folder with implicit invocation disabled.
+
+This experiment ships one skill, `forgottenlab-engineering`. It follows the [central engineering standards](https://github.com/forgottenlab/.github/tree/main/docs/standards) for ForgottenLab-owned projects. User-configurable rule sources and combinations are outside the current scope. Client discovery and model invocation require separate verification for each supported surface.
+
+From the repository root, use PowerShell 7.2 or later. Choose two new bundle paths under an existing directory outside the repository and skill discovery locations. Keep the paths from this example to verify the outputs in the same shell.
+
+```powershell
+$plugin = Join-Path ([IO.Path]::GetTempPath()) ('forgottenlab-plugin-' + [guid]::NewGuid().ToString('N'))
+$codexSkill = Join-Path ([IO.Path]::GetTempPath()) ('forgottenlab-skill-' + [guid]::NewGuid().ToString('N'))
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target ChatGPTPlugin -OutputDirectory $plugin -WhatIf
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target ChatGPTPlugin -OutputDirectory $plugin
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target CodexSkill -OutputDirectory $codexSkill
+```
+
+Both bundles include `build-manifest.json` with source and payload hashes, and `SHA256SUMS.txt` with paths relative to the bundle. Verify those paths with `Get-FileHash -Algorithm SHA256`. The ZIP digest covers the archive bytes. The skill directory digest covers the bytes of `SHA256SUMS.txt`. Repeated builds in the same environment are tested. Identical bundles are reused, and conflicts require a new output path.
+
+These commands only export files. Use dedicated output bundles so you can remove them as ordinary directories after inspecting their contents. Keep private ZIPs and cloud-generated identity fields out of source control. Installation, cloud upload, cross-project triggering and public distribution require separate validation or authorization.
+
+The [ForgottenLab mark](plugins/forgottenlab-governance/assets/mark.svg) may be distributed with this project. Use of the mark to represent ForgottenLab requires separate permission.
+
 ## 🔐 Private source to public snapshot
 
 ```text
@@ -234,6 +256,8 @@ codex-agents-playbook/
 │     ├─ AGENTS.template.md
 │     └─ personal-rules/
 ├─ chatgpt/custom-instructions.zh-CN.txt
+├─ skills/forgottenlab-engineering/  # shared skill source
+├─ plugins/forgottenlab-governance/  # manifest and icon
 ├─ scripts/
 ├─ examples/
 ├─ docs/

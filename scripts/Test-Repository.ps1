@@ -12,6 +12,7 @@ $Checks = @(
     'Test-PowerShellSyntax.ps1'
     'Test-PublicSafety.ps1'
     'Test-InstructionArtifacts.ps1'
+    'Test-GovernanceSkill.ps1'
     'Test-Workflows.ps1'
 )
 

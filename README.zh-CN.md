@@ -158,6 +158,28 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 保存前审阅语言、工作流及模型选择建议。配套指令使用能力类别，不固定某一时点的模型目录。
 
+## 导出实验性 ForgottenLab 技能
+
+[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) 是共用维护源。ChatGPT 目标将技能和[插件清单及图标](plugins/forgottenlab-governance/)打成包含四个文件的 Agent Plugins ZIP，允许隐式调用。Codex 目标生成独立技能目录，关闭隐式调用。
+
+当前实验仅提供 `forgottenlab-engineering`，按 ForgottenLab 自有项目的[中央工程规范](https://github.com/forgottenlab/.github/tree/main/docs/standards)执行核对。用户自定义来源及规则组合属于后续范围。客户端发现和模型调用需要按实际使用入口分别验证。
+
+在仓库根目录使用 PowerShell 7.2 或更新版本。为两种产物分别指定一个新目录，其父目录应已存在，且位于仓库和技能发现位置之外。保留示例中的路径变量，便于在同一终端验证产物。
+
+```powershell
+$plugin = Join-Path ([IO.Path]::GetTempPath()) ('forgottenlab-plugin-' + [guid]::NewGuid().ToString('N'))
+$codexSkill = Join-Path ([IO.Path]::GetTempPath()) ('forgottenlab-skill-' + [guid]::NewGuid().ToString('N'))
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target ChatGPTPlugin -OutputDirectory $plugin -WhatIf
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target ChatGPTPlugin -OutputDirectory $plugin
+pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target CodexSkill -OutputDirectory $codexSkill
+```
+
+两种产物都包含记录输入及输出哈希的 `build-manifest.json`，以及按产物目录记录相对路径的 `SHA256SUMS.txt`。用 `Get-FileHash -Algorithm SHA256` 核对清单中的文件。ZIP 摘要覆盖归档字节，技能目录摘要覆盖 `SHA256SUMS.txt` 的字节。验证覆盖同环境重复构建。同样的产物可原样复用，遇到冲突时另选输出路径。
+
+这些命令只导出文件。请使用专用输出目录，检查内容后即可按普通目录清理。私人 ZIP 和云端生成的身份字段应留在源码控制之外。安装、云端上传、跨项目触发和公开分发需分别验证或取得授权。
+
+[ForgottenLab 图标](plugins/forgottenlab-governance/assets/mark.svg)可随本项目分发。使用图标代表 ForgottenLab 需另行取得许可。
+
 ## 🔐 私有源文件到公开快照
 
 ```text
@@ -234,6 +256,8 @@ codex-agents-playbook/
 │     ├─ AGENTS.template.md
 │     └─ personal-rules/
 ├─ chatgpt/custom-instructions.zh-CN.txt
+├─ skills/forgottenlab-engineering/  # 共用技能维护源
+├─ plugins/forgottenlab-governance/  # 插件清单与图标
 ├─ scripts/
 ├─ examples/
 ├─ docs/
