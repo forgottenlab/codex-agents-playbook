@@ -219,6 +219,10 @@ pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Reset -Path $config -Wh
 
 确认后移除 `-WhatIf` 即可保存。配置损坏时，可使用 `Update -InputPath <备份文件> -Recover`，从先前通过校验的备份恢复。用户配置、备份和私库信息应留在版本控制之外。命令不保存凭据。
 
+`Validate` 执行完整配置校验。JSON Schema 检查结构，运行时还会检查重复键、来源引用、覆盖来源归属、Snapshot 文件映射，以及 `hybrid` 是否包含至少两个不同的来源 ID。重复 ID 可与另一个有效 ID 共存，不同 ID 也可以指向同一份物理文件。
+
+`explicit-override` 要求指定来源提供对应的结构化字段。指定来源不可用，或读取后确认缺少字段时，返回 `needs-review` 并保留其他候选值。尚未读取的预览会标记该字段为 `not-read`。来源文件 SHA-256 覆盖原始字节，包括 BOM 和换行符。提交 SHA、Git Blob SHA 和导出包摘要各自标识不同对象。
+
 ## 🔐 私有源文件到公开快照
 
 ```text

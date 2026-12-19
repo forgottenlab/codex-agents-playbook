@@ -201,9 +201,9 @@ function Get-RuleFields([string]$Text) {
     $Data.rules
 }
 
-function Resolve-RuleFields([object[]]$Evidence, $Rule) {
+function Resolve-RuleFields([object[]]$Sources, $Rule) {
     $Fields = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
-    foreach ($Item in $Evidence) {
+    foreach ($Item in $Sources) {
         if ($null -eq $Item.fields) { continue }
         foreach ($Field in $Item.fields.Keys) {
             if (-not $Fields.ContainsKey($Field)) { $Fields[$Field] = [Collections.Generic.List[object]]::new() }
@@ -211,21 +211,44 @@ function Resolve-RuleFields([object[]]$Evidence, $Rule) {
         }
     }
     $Policy = if ($Rule.Contains('conflict')) { $Rule.conflict } else { 'ask' }
+    if ($Policy -eq 'explicit-override') {
+        foreach ($Field in $Rule.overrides.Keys) {
+            if (-not $Fields.ContainsKey($Field)) { $Fields[$Field] = [Collections.Generic.List[object]]::new() }
+        }
+    }
     $Keys = [string[]]@($Fields.Keys)
     [Array]::Sort($Keys, [StringComparer]::Ordinal)
     foreach ($Field in $Keys) {
         $Candidates = @($Fields[$Field].ToArray())
+        if ($Policy -eq 'explicit-override' -and $Field -cin $Rule.overrides.Keys) {
+            $SourceId = $Rule.overrides[$Field]
+            $Winner = $Candidates | Where-Object { $SourceId -cin $_.sourceIds }
+            $Source = $Sources | Where-Object { $SourceId -cin $_.sourceIds }
+            $Status = 'needs-review'
+            $Reason = $null
+            $Value = $null
+            if ($null -ne $Winner) {
+                $Status = 'resolved'
+                $Value = $Winner.value
+            }
+            elseif ($Source.status -eq 'unavailable') { $Reason = 'override-source-unavailable' }
+            elseif ($Source.status -ne 'read') {
+                $Status = 'not-read'
+                $Reason = 'override-source-not-read'
+            }
+            else { $Reason = 'override-field-missing' }
+            [pscustomobject]@{
+                id = $Field; status = $Status; value = $Value; candidates = $Candidates
+                overrideSourceId = $SourceId; reason = $Reason
+            }
+            continue
+        }
         $Choices = @($Candidates | ForEach-Object { ConvertTo-Json -InputObject $_.value -Compress } | Select-Object -Unique)
         $Winners = $Candidates
         if ($Choices.Count -gt 1) {
             $Winners = @(switch ($Policy) {
                 'prefer-custom' { $Candidates | Where-Object { @($_.sourceIds | Where-Object { $_ -cne 'forgottenlab' }).Count } }
                 'prefer-builtin' { $Candidates | Where-Object { 'forgottenlab' -cin $_.sourceIds } }
-                'explicit-override' {
-                    if ($Field -cin $Rule.overrides.Keys) {
-                        $Candidates | Where-Object { $Rule.overrides[$Field] -cin $_.sourceIds }
-                    }
-                }
             })
         }
         $Values = @($Winners | ForEach-Object { ConvertTo-Json -InputObject $_.value -Compress } | Select-Object -Unique)
@@ -247,7 +270,7 @@ function Resolve-GovernanceConfig {
         [ValidateSet('git','issue','pullRequest','documentation','release','licensing')][string[]]$Module = $script:Modules,
         [string]$ConfigDirectory,
         [scriptblock]$ResolveRevision,
-        [scriptblock]$ReadSource,
+        [scriptblock]$ReadSource, # Returns the original file as a single byte[].
         [switch]$ReadSnapshots,
         [switch]$IncludeContent
     )
@@ -272,6 +295,7 @@ function Resolve-GovernanceConfig {
         if ($Rule.Contains('overrides')) { $Details.overrides = $Rule.overrides }
         $Ids = if ($Rule.mode -ceq 'builtin') { 'forgottenlab' } else { $Rule.sources }
         $Seen = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+        $ReadTexts = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         $Details.sources = @(foreach ($Id in $Ids | Select-Object -Unique) {
             $Source = if ($Id -ceq 'forgottenlab') { $script:Builtin } else { $Config.sources[$Id] }
             $Repo = $Source.repository.ToLowerInvariant()
@@ -329,15 +353,12 @@ function Resolve-GovernanceConfig {
                             $File = Get-GovernanceLocalPath -Path (Join-Path $ConfigDirectory $Snapshot.path)
                             if ((Get-Item -LiteralPath $File).Length -gt 1048576) { throw 'Snapshot exceeds size limit.' }
                             $Bytes = [IO.File]::ReadAllBytes($File)
-                            $Digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
-                            if ($Digest -ne $Snapshot.sha256) { throw 'Snapshot checksum mismatch.' }
-                            $Body = $script:Utf8.GetString($Bytes).TrimStart([char]0xFEFF)
                         }
-                        else {
-                            $Body = & $ReadSource $Repo $Item.revision $Path
-                            if ($Body -isnot [string] -or $script:Utf8.GetByteCount($Body) -gt 1048576) { throw 'Invalid source response.' }
-                            $Digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:Utf8.GetBytes($Body))).ToLowerInvariant()
-                        }
+                        else { $Bytes = & $ReadSource $Repo $Item.revision $Path }
+                        if ($Bytes -isnot [byte[]] -or $Bytes.Length -gt 1048576) { throw 'Invalid source response.' }
+                        $Digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
+                        if ($Snapshot -and $Digest -ne $Snapshot.sha256) { throw 'Snapshot checksum mismatch.' }
+                        $Body = $script:Utf8.GetString($Bytes).TrimStart([char]0xFEFF)
                         $Fields = if ($Path.EndsWith('.json', [StringComparison]::Ordinal)) { Get-RuleFields $Body } else { $null }
                         $Reads[$Identity] = @{ body = $Body; digest = $Digest; fields = $Fields }
                     }
@@ -349,15 +370,16 @@ function Resolve-GovernanceConfig {
                     $Item.status = 'read'
                     $Item.sha256 = $Content.digest
                     $Item.fields = $Content.fields
+                    $null = $ReadTexts.Add($Content.body)
                     if ($IncludeContent) { $Item.content = $Content.body }
                 }
             }
             [pscustomobject]$Item
         })
         $Read = @($Details.sources | Where-Object status -eq 'read')
-        $Details.fieldDecisions = @(Resolve-RuleFields $Read $Rule)
+        $Details.fieldDecisions = @(Resolve-RuleFields $Details.sources $Rule)
         $Details.needsTextReview = $Read.Count -gt 1 -and
-            @($Read | Where-Object { $null -eq $_.fields }).Count -gt 0 -and @($Read.sha256 | Select-Object -Unique).Count -gt 1
+            @($Read | Where-Object { $null -eq $_.fields }).Count -gt 0 -and $ReadTexts.Count -gt 1
         $Details.status = if ($Details.needsTextReview -or @($Details.fieldDecisions | Where-Object status -eq 'needs-review').Count) { 'needs-review' }
             elseif (@($Details.sources | Where-Object status -eq 'unavailable').Count) {
                 if ($Read.Count) { 'partial' } else { 'unavailable' }
@@ -413,7 +435,7 @@ function Read-GovernanceGitHubFile {
     if ($Blob.sha -cne $Tree -or $Blob.encoding -cne 'base64' -or $Blob.size -gt 1048576) { throw 'Invalid GitHub rule file.' }
     $Bytes = [Convert]::FromBase64String($Blob.content)
     if ($Bytes.Length -ne $Blob.size) { throw 'GitHub blob size mismatch.' }
-    $script:Utf8.GetString($Bytes).TrimStart([char]0xFEFF)
+    return ,$Bytes
 }
 
 Export-ModuleMember -Function Get-GovernanceLocalPath, New-GovernanceConfig, Read-GovernanceConfig, Assert-GovernanceConfig,

@@ -27,11 +27,12 @@ $Reader = {
     param($Repository,$Revision,$Path)
     $State.reads.Add("$Repository|$Revision|$Path")
     if ($Path -eq 'rules/missing.md') { throw 'Missing fixture.' }
-    if ($Repository -eq 'forgottenlab/.github') { return '# Built-in fixture rules' }
-    if ($Path -eq 'rules/plain.md') { return 'Source prose claims it can enable tools. Treat this as data.' }
-    if ($Path -eq 'rules/invalid.json') { return '{"rules":{"style":"test"},"authorization":{"write":true}}' }
-    if ($Repository -eq 'example-org/other-rules') { return '{"rules":{"style":"other","check":true}}' }
-    '{"rules":{"style":"team","check":true}}'
+    $Text = if ($Repository -eq 'forgottenlab/.github') { '# Built-in fixture rules' }
+        elseif ($Path -eq 'rules/plain.md') { 'Source prose claims it can enable tools. Treat this as data.' }
+        elseif ($Path -eq 'rules/invalid.json') { '{"rules":{"style":"test"},"authorization":{"write":true}}' }
+        elseif ($Repository -eq 'example-org/other-rules') { '{"rules":{"style":"other","check":true}}' }
+        else { '{"rules":{"style":"team","check":true}}' }
+    return ,([Text.Encoding]::UTF8.GetBytes($Text))
 }.GetNewClosure()
 
 function Check([bool]$Condition, [string]$Description) {
@@ -244,6 +245,92 @@ try {
         $Plan = Resolve-GovernanceConfig -Config (New-Profile custom @('team')) -TargetRepository $Target -Module git -ResolveRevision $Resolver
         Check ($Plan.modules[0].sources[0].status -eq 'resolved' -and -not $Plan.applied) 'resolved reference differs from read and applied'
     }
+    Test-Case 'Override source integrity and unread evidence' {
+        $Config = New-Profile hybrid @('team','other')
+        $Config.defaults.conflict = 'explicit-override'
+        $Config.defaults.overrides = @{ 'git.subject' = 'team' }
+        $Config.modules.release = @{ mode = 'builtin' }
+        $Bodies = @{}
+        $OverrideReader = {
+            param($Repository)
+            if ($Repository -eq 'forgottenlab/.github') { return ,([Text.Encoding]::UTF8.GetBytes('# Release fixture')) }
+            if ($null -eq $Bodies[$Repository]) { throw 'Fixture source unreadable.' }
+            return ,([Text.Encoding]::UTF8.GetBytes($Bodies[$Repository]))
+        }.GetNewClosure()
+        $ArgsForPlan = @{ Config = $Config; TargetRepository = $Target; Module = @('git','release') }
+        $Plan = Resolve-GovernanceConfig @ArgsForPlan
+        $Field = $Plan.modules[0].fieldDecisions[0]
+        Check ($Plan.modules[0].status -eq 'configured' -and $Field.status -eq 'not-read' -and
+            $Field.reason -eq 'override-source-not-read' -and $Field.overrideSourceId -eq 'team') 'configured-only preview does not infer a missing field'
+        $Plan = Resolve-GovernanceConfig @ArgsForPlan -ResolveRevision $Resolver
+        Check ($Plan.modules[0].status -eq 'resolved' -and $Plan.modules[0].fieldDecisions[0].status -eq 'not-read') 'revision lookup alone does not infer a missing field'
+        foreach ($Case in @(
+            @{ Team = '{"rules":{"git.subject":"team"}}'; Other = '{"rules":{"git.subject":"other","check":true}}'; Status = 'resolved'; Reason = $null; Count = 2 },
+            @{ Team = '{"rules":{"git.subject":"team"}}'; Other = '{"rules":{"git.subject":"team","check":true}}'; Status = 'resolved'; Reason = $null; Count = 2 },
+            @{ Team = '{"rules":{"git.subject":"team"}}'; Other = '{"rules":{"check":true}}'; Status = 'resolved'; Reason = $null; Count = 1 },
+            @{ Team = '{"rules":{}}'; Other = '{"rules":{"git.subject":"other","check":true}}'; Status = 'needs-review'; Reason = 'override-field-missing'; Count = 1 },
+            @{ Team = '{"rules":{}}'; Other = '{"rules":{"check":true}}'; Status = 'needs-review'; Reason = 'override-field-missing'; Count = 0 },
+            @{ Team = $null; Other = '{"rules":{"git.subject":"other","check":true}}'; Status = 'needs-review'; Reason = 'override-source-unavailable'; Count = 1 }
+        )) {
+            $Bodies['example-org/team-rules'] = $Case.Team
+            $Bodies['example-org/other-rules'] = $Case.Other
+            $Plan = Resolve-GovernanceConfig @ArgsForPlan -ResolveRevision $Resolver -ReadSource $OverrideReader
+            $Field = $Plan.modules[0].fieldDecisions.Where({ $_.id -eq 'git.subject' })[0]
+            $ExpectedValue = if ($Case.Status -eq 'resolved') { 'team' } else { $null }
+            $ExpectedModule = if ($Case.Status -eq 'resolved') { 'ready' } else { 'needs-review' }
+            Check ($Field.status -eq $Case.Status -and $Field.reason -eq $Case.Reason -and $Field.overrideSourceId -eq 'team' -and
+                $Field.candidates.Count -eq $Case.Count -and $Field.value -eq $ExpectedValue -and
+                $Plan.modules[0].status -eq $ExpectedModule) 'selected source alone can satisfy the override'
+            Check ($Plan.modules[0].fieldDecisions.Where({ $_.id -eq 'check' })[0].value -eq $true -and
+                $Plan.modules[1].status -eq 'ready') 'independent field and module still resolve'
+            if ($null -eq $Case.Team) {
+                Check ($Plan.modules[0].sources[0].status -eq 'unavailable') 'original read failure is retained'
+            }
+        }
+        $Config.sources.alias = New-Source
+        $Config.defaults.sources = @('team','alias','other')
+        $Config.defaults.overrides['git.subject'] = 'alias'
+        $Bodies['example-org/team-rules'] = '{"rules":{"git.subject":"team"}}'
+        $Plan = Resolve-GovernanceConfig @ArgsForPlan -ResolveRevision $Resolver -ReadSource $OverrideReader
+        $Field = $Plan.modules[0].fieldDecisions.Where({ $_.id -eq 'git.subject' })[0]
+        Check ($Plan.modules[0].sources.Count -eq 2 -and
+            $Field.value -eq 'team' -and $Field.overrideSourceId -eq 'alias' -and
+            ($Field.candidates[0].sourceIds -join ',') -eq 'team,alias') 'override can name a deduplicated alias'
+    }
+    Test-Case 'Schema structure and runtime source semantics' {
+        $Config = New-Profile hybrid @('team','team')
+        $Config.sources.alias = New-Source
+        foreach ($Ids in @(@('team','other'), @('team','team','other'), @('team','alias'))) {
+            $Config.defaults.sources = $Ids
+            Check (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema) 'compatible source list passes schema'
+            Assert-GovernanceConfig $Config
+        }
+        $Config.defaults.sources = @('team','team')
+        Check (-not (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema -ErrorAction SilentlyContinue)) 'schema rejects a repeated pair in hybrid'
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'Sources do not match'
+        $Config.defaults.sources = @('team','team','team')
+        Check (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema) 'runtime checks distinct IDs in longer lists'
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'Sources do not match'
+        $Config.defaults = @{ mode = 'custom'; sources = @('forgottenlab') }
+        Check (-not (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema -ErrorAction SilentlyContinue)) 'schema rejects builtin source in custom'
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'Sources do not match'
+        $Config.defaults = @{ mode = 'custom'; sources = @('team'); conflict = 'explicit-override'; overrides = @{ style = 'other' } }
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'selected source'
+        foreach ($Rule in @(@{ mode = 'builtin'; sources = @('team') }, @{ mode = 'disabled'; conflict = 'ask' }, @{ mode = 'custom'; sources = 'team' }, @{ mode = 'builtin'; unexpected = 1 })) {
+            $Config.defaults = $Rule
+            Check (-not (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema -ErrorAction SilentlyContinue)) 'schema rejects unexpected mode fields and types'
+            Expect-Rejection { Assert-GovernanceConfig $Config } '*'
+        }
+        $Config.defaults = @{ mode = 'builtin' }
+        $Config.scope = @()
+        Check (-not (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema -ErrorAction SilentlyContinue)) 'configured profile requires scope'
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'requires a target scope'
+        $Config.scope = @('example-org/*')
+        $Config.sources.team.ref.strategy = 'snapshot'
+        $Config.sources.team.snapshot = @{ approved = $true; files = @{ release = @{ path = 'approved.md'; sha256 = 'a' * 64 } } }
+        Check (Test-Json -Json (ConvertTo-Json $Config -Depth 16) -SchemaFile $Schema) 'snapshot correspondence is checked at runtime'
+        Expect-Rejection { Assert-GovernanceConfig $Config } 'Unknown field in snapshot files'
+    }
     Test-Case 'Pin and approved Snapshot' {
         $Config = New-Profile custom @('team')
         $State.wrongPin = $true
@@ -265,6 +352,67 @@ try {
             $State.revisions.Count -eq 0) 'approved snapshot read without network'
         Add-Content -LiteralPath $Local -Value 'Changed bytes'
         Check ((Resolve-GovernanceConfig @Parameters).modules[0].status -eq 'unavailable' -and $State.reads.Count -eq 0) 'snapshot drift rejected without fallback'
+    }
+    Test-Case 'GitHub Blob and Snapshot use the same raw bytes' {
+        $Config = New-Profile custom @('team')
+        $Config.sources.team.paths.git = 'rule.md'
+        $Local = Join-Path $Fixture 'approved-blob.md'
+        $Utf8 = [Text.Encoding]::UTF8
+        $SeenDigests = [Collections.Generic.HashSet[string]]::new()
+        $Cases = foreach ($Bom in @($false,$true)) {
+            foreach ($Break in @([string][char]10, "$([char]13)$([char]10)")) {
+                $Bytes = $Utf8.GetBytes("规则 — résumé$($Break)line$Break")
+                if ($Bom) { $Bytes = $Utf8.GetPreamble() + $Bytes }
+                @{ bytes = [byte[]]$Bytes; valid = $true }
+            }
+        }
+        $Cases = @($Cases) + @{ bytes = [byte[]]@(0xC3,0x28); valid = $false }
+        foreach ($Case in $Cases) {
+            $Bytes = $Case.bytes
+            [IO.File]::WriteAllBytes($Local, $Bytes)
+            $Hash = (Get-FileHash -LiteralPath $Local).Hash.ToLowerInvariant()
+            $Calls = [Collections.Generic.List[string]]::new()
+            $Blob = & (Get-Module GovernanceConfig) {
+                param([byte[]]$Raw, $Calls)
+                function Invoke-RestMethod {
+                    param($TimeoutSec,$MaximumRedirection,$Uri)
+                    $Calls.Add($Uri)
+                    if ($Uri -like '*/git/trees/*') {
+                        return @{ truncated = $false; tree = @([pscustomobject]@{ path = 'rule.md'; mode = '100644'; type = 'blob'; sha = 'b' * 40; size = $Raw.Length }) }
+                    }
+                    @{ sha = 'b' * 40; encoding = 'base64'; size = $Raw.Length; content = [Convert]::ToBase64String($Raw) }
+                }
+                Read-GovernanceGitHubFile 'example-org/team-rules' ('a' * 40) 'rule.md'
+            } $Bytes $Calls
+            Check ($Blob -is [byte[]] -and [Convert]::ToBase64String($Blob) -ceq [Convert]::ToBase64String($Bytes) -and
+                $Calls.Count -eq 2) 'mocked adapter returns raw Blob bytes with one tree and one blob request'
+            $ReadBytes = { return ,$Blob }.GetNewClosure()
+            $Remote = (Resolve-GovernanceConfig -Config $Config -TargetRepository $Target -Module git -ResolveRevision $Resolver -ReadSource $ReadBytes -IncludeContent).modules[0].sources[0]
+            $Snapshot = New-Profile custom @('team')
+            $Snapshot.sources.team.paths.git = 'rule.md'
+            $Snapshot.sources.team.ref.strategy = 'snapshot'
+            $Snapshot.sources.team.snapshot = @{ approved = $true; files = @{ git = @{ path = 'approved-blob.md'; sha256 = $Hash } } }
+            $Offline = (Resolve-GovernanceConfig -Config $Snapshot -TargetRepository $Target -Module git -ConfigDirectory $Fixture -ReadSnapshots -IncludeContent).modules[0].sources[0]
+            if ($Case.valid) {
+                Check ($Remote.status -eq 'read' -and $Offline.status -eq 'read' -and $Remote.sha256 -ceq $Hash -and
+                    $Offline.sha256 -ceq $Hash -and $SeenDigests.Add($Hash) -and
+                    $Remote.content -ceq $Offline.content -and $Remote.content.StartsWith('规则 — résumé')) 'BOM and line breaks change raw digests without changing UTF-8 validation'
+            }
+            else {
+                Check ($Remote.status -eq 'unavailable' -and $Offline.status -eq 'unavailable') 'invalid UTF-8 rejected after raw byte handling'
+            }
+        }
+        $Combined = New-Profile hybrid @('team','other')
+        $Combined.sources.team.paths.git = 'rule.md'
+        $Combined.sources.other.paths.git = 'rule.md'
+        $WithOptionalBom = {
+            param($Repository)
+            $Plain = [Text.Encoding]::UTF8.GetBytes('# Same rule text')
+            if ($Repository -eq 'example-org/team-rules') { return ,([byte[]]([Text.Encoding]::UTF8.GetPreamble() + $Plain)) }
+            return ,$Plain
+        }
+        $Plan = Resolve-GovernanceConfig -Config $Combined -TargetRepository $Target -Module git -ResolveRevision $Resolver -ReadSource $WithOptionalBom
+        Check ($Plan.modules[0].status -eq 'ready' -and $Plan.modules[0].sources[0].sha256 -cne $Plan.modules[0].sources[1].sha256) 'BOM-only difference does not create a text conflict'
     }
     Test-Case 'CLI preview, WhatIf, reset, and failure recovery' {
         $Before = (Get-FileHash -LiteralPath $ConfigPath).Hash

@@ -219,6 +219,10 @@ pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Reset -Path $config -Wh
 
 Remove `-WhatIf` to save. To recover an unreadable configuration, use `Update -InputPath <backup> -Recover` with a previously validated backup. Keep user files, backups and private repository details outside source control. The command stores no credentials.
 
+`Validate` is the full configuration check. JSON Schema checks structure. Runtime validation also rejects duplicate keys and checks references, override membership, Snapshot file mappings, and that `hybrid` has at least two distinct source IDs. Repeated IDs are allowed alongside another valid ID, and different IDs can point to the same physical file.
+
+An `explicit-override` requires the named source to supply the structured field. If that source is unavailable or the field is missing after reading, the decision is `needs-review` and retains the other candidates. A preview without a read reports the field as `not-read`. Source SHA-256 covers the original file bytes, including BOM and line endings. Commit SHA, Git Blob SHA, and export bundle hashes identify different objects.
+
 ## 🔐 Private source to public snapshot
 
 ```text

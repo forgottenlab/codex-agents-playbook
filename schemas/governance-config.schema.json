@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "ForgottenLab governance configuration, version 1",
-  "description": "Runtime validation also checks source references, distinct hybrid IDs, Snapshot path correspondence and platform-independent path safety.",
+  "description": "Structural validation for governance.json. Use Configure-Governance.ps1 Validate for duplicate JSON keys, source references, distinct hybrid IDs, override membership, Snapshot path correspondence, and path safety.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -188,6 +188,7 @@
           ]
         },
         "sources": {
+          "description": "Hybrid requires at least two distinct selected IDs at runtime. Repeated IDs are allowed alongside another valid ID. Different IDs may refer to the same physical file.",
           "type": "array",
           "minItems": 1,
           "maxItems": 32,
@@ -290,7 +291,13 @@
           "then": {
             "properties": {
               "sources": {
-                "minItems": 2
+                "minItems": 2,
+                "if": {
+                  "maxItems": 2
+                },
+                "then": {
+                  "uniqueItems": true
+                }
               }
             }
           }
