@@ -1,0 +1,435 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ForgottenLab governance configuration, version 1",
+  "description": "Structural validation for governance.json. Use Configure-Governance.ps1 Validate for duplicate JSON keys, source references, distinct hybrid IDs, override membership, Snapshot path correspondence, and path safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "scope": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/repository"
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/\\*$"
+          }
+        ]
+      }
+    },
+    "defaults": {
+      "$ref": "#/definitions/rule"
+    },
+    "sources": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,63}$",
+        "not": {
+          "const": "forgottenlab"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/source"
+      }
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "git": {
+          "$ref": "#/definitions/rule"
+        },
+        "issue": {
+          "$ref": "#/definitions/rule"
+        },
+        "pullRequest": {
+          "$ref": "#/definitions/rule"
+        },
+        "documentation": {
+          "$ref": "#/definitions/rule"
+        },
+        "release": {
+          "$ref": "#/definitions/rule"
+        },
+        "licensing": {
+          "$ref": "#/definitions/rule"
+        }
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "scope",
+    "defaults",
+    "sources",
+    "modules"
+  ],
+  "if": {
+    "properties": {
+      "scope": {
+        "maxItems": 0
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "defaults": {
+        "properties": {
+          "mode": {
+            "const": "disabled"
+          }
+        }
+      },
+      "sources": {
+        "maxProperties": 0
+      },
+      "modules": {
+        "maxProperties": 0
+      }
+    }
+  },
+  "definitions": {
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\\.{1,2}$)[A-Za-z0-9_.-]{1,100}$"
+    },
+    "path": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\\.(?:md|json)$",
+      "not": {
+        "pattern": "(?:^|/)(?:\\.{1,2}|\\.[Gg][Ii][Tt])(?:/|$)|\\.(?:/|$)|(?:^|/)(?:[Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])(?:\\.|/|$)"
+      }
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "follow",
+            "pin",
+            "snapshot"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy",
+        "value"
+      ],
+      "if": {
+        "properties": {
+          "strategy": {
+            "const": "follow"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$",
+            "not": {
+              "pattern": "\\.\\.|//|\\.$|(?:^|/)\\.|\\.[Ll][Oo][Cc][Kk](?:/|$)|/$"
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{40}$"
+          }
+        }
+      }
+    },
+    "snapshotFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/path"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "builtin",
+            "custom",
+            "hybrid",
+            "disabled"
+          ]
+        },
+        "sources": {
+          "description": "Hybrid requires at least two distinct selected IDs at runtime. Repeated IDs are allowed alongside another valid ID. Different IDs may refer to the same physical file.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          }
+        },
+        "conflict": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "prefer-custom",
+            "prefer-builtin",
+            "explicit-override"
+          ]
+        },
+        "overrides": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "builtin",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "sources"
+                  ]
+                },
+                {
+                  "required": [
+                    "conflict"
+                  ]
+                },
+                {
+                  "required": [
+                    "overrides"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "sources"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "custom"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sources": {
+                "items": {
+                  "not": {
+                    "const": "forgottenlab"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "hybrid"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sources": {
+                "minItems": 2,
+                "if": {
+                  "maxItems": 2
+                },
+                "then": {
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "conflict"
+            ],
+            "properties": {
+              "conflict": {
+                "const": "explicit-override"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "overrides"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "overrides"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "$ref": "#/definitions/repository"
+        },
+        "ref": {
+          "$ref": "#/definitions/ref"
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "git": {
+              "$ref": "#/definitions/path"
+            },
+            "issue": {
+              "$ref": "#/definitions/path"
+            },
+            "pullRequest": {
+              "$ref": "#/definitions/path"
+            },
+            "documentation": {
+              "$ref": "#/definitions/path"
+            },
+            "release": {
+              "$ref": "#/definitions/path"
+            },
+            "licensing": {
+              "$ref": "#/definitions/path"
+            }
+          },
+          "minProperties": 1
+        },
+        "snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "approved": {
+              "const": true
+            },
+            "files": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "git": {
+                  "$ref": "#/definitions/snapshotFile"
+                },
+                "issue": {
+                  "$ref": "#/definitions/snapshotFile"
+                },
+                "pullRequest": {
+                  "$ref": "#/definitions/snapshotFile"
+                },
+                "documentation": {
+                  "$ref": "#/definitions/snapshotFile"
+                },
+                "release": {
+                  "$ref": "#/definitions/snapshotFile"
+                },
+                "licensing": {
+                  "$ref": "#/definitions/snapshotFile"
+                }
+              },
+              "minProperties": 1
+            }
+          },
+          "required": [
+            "approved",
+            "files"
+          ]
+        }
+      },
+      "required": [
+        "repository",
+        "ref",
+        "paths"
+      ],
+      "if": {
+        "properties": {
+          "ref": {
+            "properties": {
+              "strategy": {
+                "const": "snapshot"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "snapshot"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "snapshot"
+          ]
+        }
+      }
+    }
+  }
+}

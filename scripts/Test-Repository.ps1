@@ -13,6 +13,7 @@ $Checks = @(
     'Test-PublicSafety.ps1'
     'Test-InstructionArtifacts.ps1'
     'Test-GovernanceSkill.ps1'
+    'Test-GovernanceConfig.ps1'
     'Test-Workflows.ps1'
 )
 

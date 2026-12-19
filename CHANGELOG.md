@@ -6,12 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Check explicit governance overrides against the named source and calculate source SHA-256 from original file bytes. Document runtime checks for distinct hybrid source IDs.
+
 - Documented the split between the exported Grok Bot pack `playbook-strict` and a personal single-file skill already in use. The exported entry still uses the ChatGPT planning sentence and `ALLOW_*` markers. The export was not rewritten.
 - Extended the Grok Bot research record through 2026-12-15 with a closed governance experiment that ended in LIMITED ADOPTION. Formal standing behavior stayed BLOCKED; the public export pack was not rewritten in that experiment; open export-side follow-ups remain in issues #20 and #21.
 - Recorded methods and limits from that experiment: S1-S7 scoring, P1-S evidence boundaries, P2 PARTIAL PASS counterexamples (dual Strict load, Subagent, duplicate reads, unnecessary bare clone), a P2-D integrity stop, FINAL negative and Squash regression results, and an explicit NOT RUN list. No token or latency savings claim.
 - Corrected earlier wording in that record: `personal-playbook-strict` already tells an ordinary chat not to write a full `.ai` history pack. The exported entry and the shared history module still do not.
 
 ### Added
+
+- Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates. Existing plugin and skill behavior is unchanged.
 
 - Added experimental ForgottenLab engineering skill exports for ChatGPT and Codex. Both use the same maintained skill and produce a build manifest and SHA-256 checksums. The export command previews or writes a standalone bundle.
 
