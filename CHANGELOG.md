@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added the experimental [Canonical Agent Memory Specification v0.2](docs/canonical-memory-spec.zh-CN.md) in Chinese, including an optional Steward role.
+
 - Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates. Existing plugin and skill behavior is unchanged.
 
 - Added experimental ForgottenLab engineering skill exports for ChatGPT and Codex. Both use the same maintained skill and produce a build manifest and SHA-256 checksums. The export command previews or writes a standalone bundle.
