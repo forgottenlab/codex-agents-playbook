@@ -12,7 +12,7 @@
 > [!IMPORTANT]
 > Community-maintained and opinionated; not an official OpenAI project. Instructions do not provide a security sandbox or replace command review, platform permissions and backups.
 
-[Quick Start](#quick-start) · [Copy-ready ChatGPT Instructions](chatgpt/governance-v0.3/COPY-READY.md) · [Agent Installation](#-install-the-codex-profile) · [Customization](#-customization-and-placeholders) · [Research](docs/research/issue-13/RESEARCH-REPORT.md)
+[Quick Start](#quick-start) · [Copy-ready ChatGPT Instructions](chatgpt/governance-v0.3/COPY-READY.md) · [Agent Installation](#-install-the-codex-profile) · [Customization](#-customization-and-placeholders) · [Canonical Memory Spec](docs/canonical-memory-spec.zh-CN.md) · [Research](docs/research/issue-13/RESEARCH-REPORT.md)
 
 ## ✨ Why this project exists
 
@@ -32,6 +32,8 @@ Small deterministic commands normally stay in Direct Shell Mode: give the user a
 Model and reasoning recommendations stay **outside** the copyable execution prompt. They are choices for the user's UI; the prompt must not tell Codex to switch models.
 
 See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.md).
+
+Cross-assistant shared memory is specified separately in the [Canonical Agent Memory Specification](docs/canonical-memory-spec.zh-CN.md) (in Chinese; experimental). It defines a private canonical memory repository, proposal-only writes via pull requests, and an optional experimental Steward role. No memory synchronization is implemented or verified yet.
 
 ## Quick Start
 

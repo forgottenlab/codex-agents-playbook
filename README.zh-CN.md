@@ -12,7 +12,7 @@
 > [!IMPORTANT]
 > 本项目由社区维护，带有明确的个人工作流取舍，并非 OpenAI 官方项目。指令不提供安全沙箱，不能替代命令审查、平台权限和备份。
 
-[快速开始](#快速开始) · [直接复制 ChatGPT 指令](chatgpt/governance-v0.3/COPY-READY.md) · [Agent 安装](#-安装-codex-档位) · [自定义配置](#-定制与占位符) · [研究](docs/research/issue-13/RESEARCH-REPORT.md)
+[快速开始](#快速开始) · [直接复制 ChatGPT 指令](chatgpt/governance-v0.3/COPY-READY.md) · [Agent 安装](#-安装-codex-档位) · [自定义配置](#-定制与占位符) · [Canonical 记忆规范](docs/canonical-memory-spec.zh-CN.md) · [研究](docs/research/issue-13/RESEARCH-REPORT.md)
 
 ## ✨ 为什么创建这个项目
 
@@ -32,6 +32,8 @@ ChatGPT 准备边界明确的任务；Codex 检查实际检出目录、执行任
 模型和 Reasoning 建议必须放在**可复制执行 Prompt 之外**。它们由用户在界面选择，Prompt 不要求 Codex 自行切换模型。
 
 详见[配套工作流与 12 项一致性检查](docs/PAIRED-WORKFLOW.zh-CN.md)。
+
+跨助手共享记忆另见 [Canonical Agent Memory 规范](docs/canonical-memory-spec.zh-CN.md)（实验性）：私有 canonical 记忆仓库、仅经 PR 提议写入，以及可选的实验性 Steward 角色。记忆同步尚未实施或验证。
 
 ## 快速开始
 
