@@ -26,6 +26,12 @@ check status, protect existing changes, identify affected files and state a shor
 
 ## Safety and authorization — always active
 
+- Before installing any external (non-self-produced) skill, read
+  `docs/skill-trust-rules.zh-CN.md` in the playbook repository and apply its
+  three checks: verifiable source only (leaderboard rank is not trust), no
+  install-time script execution without human review, and record the
+  installation for traceability.
+
 - Do not change system PATH, registry, startup items, scheduled tasks, PowerShell
   profiles, services or user environment configuration without explicit authorization.
 - For deletion, large directory moves, configuration rewriting, migration or cleanup,
