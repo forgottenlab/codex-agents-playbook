@@ -35,6 +35,8 @@ See the [paired workflow and 12-point consistency review](docs/PAIRED-WORKFLOW.m
 
 Cross-assistant shared memory is specified separately in the [Canonical Agent Memory Specification](docs/canonical-memory-spec.zh-CN.md) (in Chinese; experimental). It defines a private canonical memory repository, proposal-only writes via pull requests, and an optional experimental Steward role. No memory synchronization is implemented or verified yet.
 
+External skill installation trust rules are specified in [docs/skill-trust-rules.zh-CN.md](docs/skill-trust-rules.zh-CN.md) (in Chinese; experimental): verifiable source only, leaderboard rank is not trust, install-time execution requires human review, and every installation is recorded for traceability.
+
 ## Quick Start
 
 - **ChatGPT.** For standalone chats, copy Global Core. For projects, choose one of six complete presets by purpose. Use the picker for scenarios and paste locations, or open the copy-ready page. [Configuration picker](chatgpt/governance-v0.3/README.md) · [Copy-ready page](chatgpt/governance-v0.3/COPY-READY.md)
