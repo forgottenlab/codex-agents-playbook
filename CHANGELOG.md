@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added experimental [external skill installation trust rules](docs/skill-trust-rules.zh-CN.md) in Chinese (verifiable source, no install-time auto-execution without human review, traceable installation records), with routing pointers in the Strict profile template and the copy-ready ChatGPT instructions.
+
 - Added the experimental [Canonical Agent Memory Specification v0.2](docs/canonical-memory-spec.zh-CN.md) in Chinese, including an optional Steward role.
 
 - Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates. Existing plugin and skill behavior is unchanged.
