@@ -1,5 +1,5 @@
 interface:
   display_name: "ForgottenLab 工程规范"
-  short_description: "核对自有项目的提交、PR、文档、发布和许可要求"
+  short_description: "按项目采用的规范核对提交、PR、文档、发布和许可"
 policy:
   allow_implicit_invocation: true

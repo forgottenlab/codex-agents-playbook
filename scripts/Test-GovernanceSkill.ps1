@@ -45,12 +45,12 @@ function Assert-ChecksumList([string]$Bundle) {
 $null = New-Item -ItemType Directory -Path $Fixture, $Source
 $Link = $null
 try {
-    foreach ($Name in @('plugins', 'skills')) {
+    foreach ($Name in @('plugins', 'skills', 'schemas')) {
         Copy-Item -LiteralPath (Join-Path $RepoRoot $Name) -Destination $Source -Recurse
     }
     $FixtureScripts = Join-Path $Source 'scripts'
     $null = New-Item -ItemType Directory -Path $FixtureScripts
-    foreach ($Name in @('Export-GovernanceSkill.ps1', 'Test-PublicSafety.ps1')) {
+    foreach ($Name in @('Export-GovernanceSkill.ps1', 'Test-PublicSafety.ps1', 'GovernanceConfig.psm1')) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $Name) -Destination $FixtureScripts
     }
     $Exporter = Join-Path $FixtureScripts 'Export-GovernanceSkill.ps1'
@@ -78,7 +78,8 @@ try {
     Assert-Hash (Join-Path $Local 'SHA256SUMS.txt') $LocalBuild.artifact.sha256
     Assert-True ($PluginBuild.allowImplicitInvocation -is [bool] -and $PluginBuild.allowImplicitInvocation -and
         $LocalBuild.allowImplicitInvocation -is [bool] -and -not $LocalBuild.allowImplicitInvocation) 'Invalid invocation flags.'
-    Assert-True ($PluginBuild.sourceSha256.Count -eq 4 -and $LocalBuild.sourceSha256.Count -eq 4) 'Missing source hashes.'
+    Assert-True ($PluginBuild.sourceSha256.Count -eq 6 -and $LocalBuild.sourceSha256.Count -eq 7) 'Missing source hashes.'
+    Assert-Hash (Join-Path $FixtureScripts 'GovernanceConfig.psm1') $LocalBuild.sourceSha256['scripts/GovernanceConfig.psm1']
     foreach ($Path in $PluginBuild.sourceSha256.Keys) {
         Assert-Hash (Join-Path $Source $Path) $PluginBuild.sourceSha256[$Path]
         Assert-True ($LocalBuild.sourceSha256[$Path] -ceq $PluginBuild.sourceSha256[$Path]) 'Targets use different inputs.'
@@ -86,7 +87,8 @@ try {
 
     $Zip = [IO.Compression.ZipFile]::OpenRead($ZipPath)
     try {
-        $Expected = @('assets/mark.svg', 'plugin.json', $SkillRelative, $AgentRelative)
+        $References = @('references/governance-config.schema.json', 'references/runtime.md')
+        $Expected = @('assets/mark.svg', 'plugin.json', $SkillRelative, $AgentRelative) + @($References | ForEach-Object { "skills/$SkillName/$_" })
         Assert-True (($Zip.Entries.FullName -join '|') -ceq ($Expected -join '|')) 'Incorrect ZIP inventory or ordering.'
         $Entries = @{}
         for ($Index = 0; $Index -lt $Expected.Count; $Index++) {
@@ -117,6 +119,21 @@ try {
         Assert-True ($Entries[$AgentRelative] -cmatch '(?m)^  allow_implicit_invocation: true$' -and
             $LocalYaml -cmatch '(?m)^  allow_implicit_invocation: false$' -and
             $LocalYaml.Replace('allow_implicit_invocation: false', 'allow_implicit_invocation: true') -ceq $Entries[$AgentRelative]) 'YAML policy is invalid or other target text differs.'
+        foreach ($Reference in $References) {
+            $LocalReference = Get-Content -LiteralPath (Join-Path $Local "$SkillName/$Reference") -Raw
+            Assert-True ($LocalReference -ceq $Entries["skills/$SkillName/$Reference"]) 'Reference differs between targets.'
+        }
+        Assert-True ($LocalSkill.Contains('(references/runtime.md)') -and
+            $Entries["skills/$SkillName/references/runtime.md"].Contains('(governance-config.schema.json)') -and
+            $Entries.ContainsKey("skills/$SkillName/references/governance-config.schema.json")) 'A package-relative link is unresolved.'
+        $Guide = $Entries["skills/$SkillName/references/runtime.md"]
+        Assert-True ($Guide.Contains('`not-read`') -and $Guide.Contains('`conditionalCheckSections`')) 'Reviewed status and section guidance is missing from the shared resource.'
+        $ExpectedCodex = @('SKILL.md', 'agents/openai.yaml') + $References + @('scripts/GovernanceConfig.psm1')
+        $CodexSkill = Join-Path $Local $SkillName
+        $CodexFiles = @(Get-ChildItem -LiteralPath $CodexSkill -Recurse -File -Force | ForEach-Object {
+            [IO.Path]::GetRelativePath($CodexSkill, $_.FullName).Replace('\', '/')
+        })
+        Assert-True (-not (Compare-Object $ExpectedCodex $CodexFiles)) 'Incorrect Codex inventory.'
         foreach ($File in $LocalBuild.files) {
             $Path = Join-Path $Local $File.path
             Assert-Hash $Path $File.sha256
@@ -172,7 +189,7 @@ try {
     Invoke-Export CodexSkill $Local 'Output content drifted'
     Assert-True ((Get-Content -LiteralPath (Join-Path $Local "$SkillName/SKILL.md") -Raw).EndsWith('user edit')) 'Drifted file was changed.'
 
-    foreach ($Missing in @($MarkPath, $SkillPath)) {
+    foreach ($Missing in @($MarkPath, $SkillPath, (Join-Path $Source "skills/$SkillName/references/runtime.md"))) {
         $Original = [IO.File]::ReadAllBytes($Missing)
         [IO.File]::Delete($Missing)
         Invoke-Export ChatGPTPlugin $Reject 'Unexpected or missing'
@@ -185,6 +202,12 @@ try {
         @{ Path = $SkillPath; Body = 'invalid frontmatter'; Failure = 'Invalid SKILL.md' },
         @{ Path = $SkillPath; Body = 'Contact fixture@example.invalid'; Failure = 'private value' },
         @{ Path = $SkillPath; Body = 'Path C:\private\fixture'; Failure = 'private value' },
+        @{ Path = $SkillPath; Body = 'Path \\private-host\share'; Failure = 'private value' },
+        @{ Path = $SkillPath; Body = 'Path \\private-host\_share'; Failure = 'private value' },
+        @{ Path = $SkillPath; Body = 'Path \\?\UNC\private-host\share'; Failure = 'private value' },
+        @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"\\\\private-host\\_share"}'; Failure = 'private value' },
+        @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"\\\\?\\UNC\\private-host\\share"}'; Failure = 'private value' },
+        @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"fixture@example.invalid"}'; Failure = 'private value' },
         @{ Path = $MarkPath; Body = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><script/></svg>'; Failure = 'Unexpected SVG element' }
     )) {
         $Original = [IO.File]::ReadAllBytes($Case.Path)
@@ -225,6 +248,14 @@ try {
     Assert-Hash (Join-Path $Contended 'build-manifest.json') (Get-FileHash -LiteralPath (Join-Path $ExpectedWinner 'build-manifest.json')).Hash
     Assert-ChecksumList $Contended
     Assert-True (@(Get-ChildItem -LiteralPath $Fixture -Force -Filter '.governance-*').Count -eq 0) 'A stage directory was left behind.'
+    # Detach the standalone skill from its build inputs and invoke its bundled entry point.
+    $ResolvedSource = (Resolve-Path -LiteralPath $Source).ProviderPath
+    if ([IO.Path]::GetDirectoryName($ResolvedSource) -cne (Resolve-Path -LiteralPath $Fixture).ProviderPath) { throw 'Invalid detach fixture.' }
+    [IO.Directory]::Move($ResolvedSource, (Join-Path $Fixture 'detached-source'))
+    Import-Module (Join-Path $CodexSkill 'scripts/GovernanceConfig.psm1')
+    $Plan = Resolve-GovernanceTask -Repository forgottenlab/example -Module git
+    Assert-True ($Plan.configuration.kind -eq 'private-default' -and $Plan.rules.modules[0].mode -eq 'builtin' -and -not $Plan.applied) 'Detached adapter failed.'
+    Write-Host 'R19 detached bundle references and standalone adapter passed.'
     Write-Host 'Governance exports passed: inventory, metadata rules, source and payload hashes, reproducibility, invocation policy, privacy, WhatIf, conflicts and race cleanup.'
 }
 finally {
