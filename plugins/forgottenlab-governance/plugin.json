@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "forgottenlab-governance",
-  "version": "0.1.1-phase.1",
-  "description": "根据目标项目和任务类型，按需核对 ForgottenLab 中央工程规范。",
+  "version": "0.2.0-phase.2",
+  "description": "按明确采用的治理配置或 ForgottenLab 自有项目默认规范核对工程任务。",
   "author": {
     "name": "ForgottenLab"
   },
@@ -10,8 +10,8 @@
     "com.openai": {
       "interface": {
         "displayName": "ForgottenLab Governance",
-        "shortDescription": "按任务核对 ForgottenLab 工程规范",
-        "longDescription": "为 ForgottenLab 自有项目核对 Git、Issue、PR、文档、发布和许可要求，标注实际参考修订与尚未核实的事项。",
+        "shortDescription": "按项目采用的工程规范核对任务",
+        "longDescription": "按用户明确采用的配置或 ForgottenLab 自有项目默认规范核对 Git、Issue、PR、文档、发布和许可，标注实际参考修订和验证缺口。",
         "developerName": "ForgottenLab",
         "category": "Developer Tools",
         "capabilities": [],

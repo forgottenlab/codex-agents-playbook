@@ -164,9 +164,9 @@ Review the language, workflow and model-selection guidance before saving. The co
 
 ## Export the experimental ForgottenLab skill
 
-[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) is the shared source. The ChatGPT target bundles it with [the plugin manifest and icon](plugins/forgottenlab-governance/) as a four-file Agent Plugins ZIP with implicit invocation enabled. The Codex target exports a standalone skill folder with implicit invocation disabled.
+[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) is the shared entry point. Both targets include the on-demand [runtime guide](skills/forgottenlab-engineering/references/runtime.md) and v1 configuration schema. The ChatGPT target also includes [the plugin manifest and icon](plugins/forgottenlab-governance/) and enables implicit invocation. The standalone Codex target bundles the PowerShell resolver and disables implicit invocation.
 
-This experiment ships one skill, `forgottenlab-engineering`. It follows the [central engineering standards](https://github.com/forgottenlab/.github/tree/main/docs/standards) for ForgottenLab-owned projects. User-configurable rule sources and combinations are outside the current scope. Client discovery and model invocation require separate verification for each supported surface.
+The private `0.2.0-phase.2` candidate ships `forgottenlab-engineering`. An explicitly adopted configuration takes precedence over the optional default. Without a declared configuration, the candidate follows the [central engineering standards](https://github.com/forgottenlab/.github/tree/main/docs/standards) only for verified ForgottenLab targets. For contributions, the actual PR base determines the target. The ChatGPT candidate has limited scenario-based acceptance, described below.
 
 From the repository root, use PowerShell 7.2 or later. Choose two new bundle paths under an existing directory outside the repository and skill discovery locations. Keep the paths from this example to verify the outputs in the same shell.
 
@@ -186,7 +186,7 @@ The [ForgottenLab mark](plugins/forgottenlab-governance/assets/mark.svg) may be 
 
 ## Configure governance rules locally
 
-Use PowerShell 7.2 or later to keep a user-owned `governance.json`. This experimental command previews what a task could use. The ChatGPT plugin and Codex skill do not consume this file yet. The existing ForgottenLab skill and exports keep their own behavior.
+Use PowerShell 7.2 or later to maintain a user-owned `governance.json`. The setup command previews the rules a task could use. Give the candidate skill a specific configuration location. Save updates to the same location to change what later tasks read, with no plugin rebuild. Follow reads the current branch revision for each relevant task. Pin uses the supplied commit until you change the reference.
 
 From the repository root, create the private directory and run the setup questions. You can also pass `-InputPath` to load a complete, validated configuration.
 
@@ -226,6 +226,22 @@ Remove `-WhatIf` to save. To recover an unreadable configuration, use `Update -I
 `Validate` is the full configuration check. JSON Schema checks structure. Runtime validation also rejects duplicate keys and checks references, override membership, Snapshot file mappings, and that `hybrid` has at least two distinct source IDs. Repeated IDs are allowed alongside another valid ID, and different IDs can point to the same physical file.
 
 An `explicit-override` requires the named source to supply the structured field. If that source is unavailable or the field is missing after reading, the decision is `needs-review` and retains the other candidates. A preview without a read reports the field as `not-read`. Source SHA-256 covers the original file bytes, including BOM and line endings. Commit SHA, Git Blob SHA, and export bundle hashes identify different objects.
+
+### Adopt a configuration for a project
+
+Copy one line into the project instructions or task and replace the example repository and location. In Codex, use an explicit skill invocation. For the project-file option in ChatGPT, attach or mount the exact file and make the name unambiguous. Several projects can declare the same configuration location if their repositories are in its `scope`.
+
+```text
+For governance tasks in example-org/example-app, adopt the local file ./governance.json relative to the target repository root.
+For governance tasks in example-org/example-app, adopt the governance.json file I supplied in this ChatGPT project's sources.
+For governance tasks in example-org/example-app, adopt GitHub example-org/team-rules, Follow main, file config/governance.json.
+```
+
+The Codex candidate can use the bundled PowerShell resolver with approved filesystem and GitHub access. The ChatGPT candidate provides a guide for an accessible project file or an already authorized read-only GitHub channel, subject to the host's actual capabilities. If the complete configuration or a required revision cannot be verified, the affected decision waits. Model-assisted review gives a tentative preview when deterministic validation is unavailable. A declared configuration that is missing, invalid, or out of scope suppresses the private default.
+
+Check the configuration and rule evidence separately. For a rule actually used, ask for its repository, commit, path and relevant clause. If a source is unavailable, independent work can continue. The resolver and `Preview` report `applied: false`.
+
+For ChatGPT `0.2.0-phase.2`, E04-A through E04-D received `PASS_WITH_LIMITATIONS`. Observable behavior matched expectations for reading valid configurations, selecting custom sources and pinned revisions, disabling modules, and rejecting invalid configurations. E04-A and E04-B omitted some fixed bilingual PR headings. E04-B did not independently verify the target repository's contribution rules. Native evidence for implicit invocation, actual read traces, and zero rule reads was incomplete. The E04-E control without the plugin was not run. These observations cover those ChatGPT scenarios. Codex model behavior and private GitHub access remain unverified.
 
 ## 🔐 Private source to public snapshot
 

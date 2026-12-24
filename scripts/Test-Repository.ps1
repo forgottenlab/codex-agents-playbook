@@ -14,6 +14,7 @@ $Checks = @(
     'Test-InstructionArtifacts.ps1'
     'Test-GovernanceSkill.ps1'
     'Test-GovernanceConfig.ps1'
+    'Test-GovernanceRuntime.ps1'
     'Test-Workflows.ps1'
 )
 

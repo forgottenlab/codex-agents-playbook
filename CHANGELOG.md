@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Route eligible governance tasks through an explicitly adopted v1 configuration before the private default. Update the `forgottenlab-governance` candidate to `0.2.0-phase.2` with shared on-demand references and a self-contained Codex resolver.
+- Record ChatGPT E04-A through E04-D as `PASS_WITH_LIMITATIONS` for observed configuration handling, custom sources, pinned revisions, disabled modules, and invalid configuration rejection. A and B omitted some fixed bilingual PR headings, and B did not independently verify the target repository's contribution rules. Native evidence for implicit invocation, actual read traces, and zero rule reads was incomplete. The E04-E control without the plugin was not run. Codex model behavior and private GitHub access remain unverified.
+
 - Check explicit governance overrides against the named source and calculate source SHA-256 from original file bytes. Document runtime checks for distinct hybrid source IDs.
 
 - Documented the split between the exported Grok Bot pack `playbook-strict` and a personal single-file skill already in use. The exported entry still uses the ChatGPT planning sentence and `ALLOW_*` markers. The export was not rewritten.
@@ -19,7 +22,7 @@ All notable changes to this project will be documented in this file.
 
 - Added the experimental [Canonical Agent Memory Specification v0.2](docs/canonical-memory-spec.zh-CN.md) in Chinese, including an optional Steward role.
 
-- Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates. Existing plugin and skill behavior is unchanged.
+- Added experimental user-owned governance JSON and a local setup and preview command with per-module source selection, revision evidence and recoverable updates.
 
 - Added experimental ForgottenLab engineering skill exports for ChatGPT and Codex. Both use the same maintained skill and produce a build manifest and SHA-256 checksums. The export command previews or writes a standalone bundle.
 

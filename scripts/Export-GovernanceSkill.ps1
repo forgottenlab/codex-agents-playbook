@@ -60,7 +60,7 @@ function Get-Sha256([byte[]]$Bytes) {
 function Assert-PublicText([string]$Text) {
     $Patterns = @(
         '(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://[^\s/@]+@',
-        '(?i)\b[a-z]:[\\/]|\\\\[^\\\s]|(?<![\w:/])/(?:home|Users|root|mnt|tmp|etc)/',
+        '(?i)\b[a-z]:[\\/]|\\{2,}[a-z0-9][a-z0-9_.-]*\\+[a-z0-9]|(?<![\w:/])/(?:home|Users|root|mnt|tmp|etc)/',
         '(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b',
         '(?i)\b(?:user|acct|account|org|workspace)[_-][a-z0-9]{8,}\b',
         '(?im)\b(?:password|token|api[_-]?key|secret|cookie|account[_-]?id)\s*[:=]\s*\S+',
@@ -93,18 +93,25 @@ if ($Output -match '^[\\/]{2}|[\\/][^\\/]*[. ](?:[\\/]|$)|[\\/]((?i:CON|PRN|AUX|
 }
 $Existing = Get-PlainPathItem $Output
 
+$Resources = [ordered]@{
+    'references/governance-config.schema.json' = 'schemas/governance-config.schema.json'
+    'references/runtime.md' = "skills/$SkillName/references/runtime.md"
+}
+if ($Target -eq 'CodexSkill') { $Resources['scripts/GovernanceConfig.psm1'] = 'scripts/GovernanceConfig.psm1' }
 $SourcePaths = @(
     "plugins/$PackageName/assets/mark.svg",
     "plugins/$PackageName/plugin.json",
     "skills/$SkillName/SKILL.md",
     "skills/$SkillName/agents/openai.yaml"
-)
+) + @($Resources.Values)
 Assert-Inventory (Join-Path $RepoRoot "plugins/$PackageName") @('assets/mark.svg', 'plugin.json')
-Assert-Inventory (Join-Path $RepoRoot "skills/$SkillName") @('SKILL.md', 'agents/openai.yaml')
+Assert-Inventory (Join-Path $RepoRoot "skills/$SkillName") @('SKILL.md', 'agents/openai.yaml', 'references/runtime.md')
 $InputHashes = [ordered]@{}
 $Text = @{}
 foreach ($Path in $SourcePaths) {
-    $Bytes = [IO.File]::ReadAllBytes((Join-Path $RepoRoot $Path))
+    $Item = Get-PlainPathItem (Join-Path $RepoRoot $Path)
+    if ($null -eq $Item -or $Item.PSIsContainer) { throw 'Expected an allowlisted regular source file.' }
+    $Bytes = [IO.File]::ReadAllBytes($Item.FullName)
     $InputHashes[$Path] = Get-Sha256 $Bytes
     $Text[$Path] = $Utf8.GetString($Bytes).TrimStart([char]0xFEFF) -replace '\r\n?', [string][char]10
     Assert-PublicText $Text[$Path]
@@ -217,6 +224,13 @@ else {
 }
 $Payload["$SkillPath/SKILL.md"] = $Utf8.GetBytes($Skill)
 $Payload["$SkillPath/agents/openai.yaml"] = $Utf8.GetBytes($Agent)
+$GuidePath = $Resources['references/runtime.md']
+$SchemaLink = '(../../../schemas/governance-config.schema.json)'
+if (-not $Text[$GuidePath].Contains($SchemaLink)) { throw 'The runtime guide must link to the maintained schema.' }
+$Text[$GuidePath] = $Text[$GuidePath].Replace($SchemaLink, '(governance-config.schema.json)')
+foreach ($Resource in $Resources.Keys) {
+    $Payload["$SkillPath/$Resource"] = $Utf8.GetBytes($Text[$Resources[$Resource]])
+}
 $Paths = [string[]]@($Payload.Keys)
 [Array]::Sort($Paths, [StringComparer]::Ordinal)
 $PayloadFiles = @(foreach ($Path in $Paths) {
@@ -312,7 +326,7 @@ else {
     $CreatedDirs.Add($Stage)
     try {
         if (-not $AllowImplicit) {
-            foreach ($Folder in @($SkillPath, "$SkillPath/agents")) {
+            foreach ($Folder in @($SkillPath, "$SkillPath/agents", "$SkillPath/references", "$SkillPath/scripts")) {
                 $Directory = Join-Path $Stage $Folder
                 New-Item -ItemType Directory -Path $Directory -Confirm:$false | Out-Null
                 $CreatedDirs.Add($Directory)

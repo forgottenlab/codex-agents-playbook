@@ -92,6 +92,14 @@ function Assert-RelativePath($Value) {
         $Value -cnotmatch '[A-Za-z0-9_.-]+\.(?:md|json)\z') { throw 'Unsafe rule path or unsupported file type.' }
 }
 
+function Assert-GovernanceRef($Strategy, $Ref) {
+    if ($Strategy -ceq 'follow') {
+        Assert-String $Ref '^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}\z' 'Follow branch'
+        if ($Ref -match '\.\.|//|\.$|(?:^|/)\.|\.lock(?:/|$)|/$') { throw 'Invalid Follow branch.' }
+    }
+    else { Assert-String $Ref $script:ShaPattern 'immutable commit SHA' }
+}
+
 function Assert-Rule($Rule, [Collections.IDictionary]$Sources) {
     Assert-Object $Rule @('mode', 'sources', 'conflict', 'overrides') @('mode') 'module selection'
     Assert-String $Rule.mode '^(?:builtin|custom|hybrid|disabled)\z' 'mode'
@@ -146,11 +154,7 @@ function Assert-GovernanceConfig {
         Assert-String $Source.repository $script:RepositoryPattern 'GitHub repository'
         Assert-Object $Source.ref @('strategy','value') @('strategy','value') 'ref'
         Assert-String $Source.ref.strategy '^(?:follow|pin|snapshot)\z' 'ref strategy'
-        if ($Source.ref.strategy -ceq 'follow') {
-            Assert-String $Source.ref.value '^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}\z' 'Follow branch'
-            if ($Source.ref.value -match '\.\.|//|\.$|(?:^|/)\.|\.lock(?:/|$)|/$') { throw 'Invalid Follow branch.' }
-        }
-        else { Assert-String $Source.ref.value $script:ShaPattern 'immutable commit SHA' }
+        Assert-GovernanceRef $Source.ref.strategy $Source.ref.value
         Assert-Object $Source.paths $script:Modules @() 'module paths'
         if (-not $Source.paths.Count) { throw 'A source needs at least one module path.' }
         foreach ($Path in $Source.paths.Values) { Assert-RelativePath $Path }
@@ -271,6 +275,7 @@ function Resolve-GovernanceConfig {
         [string]$ConfigDirectory,
         [scriptblock]$ResolveRevision,
         [scriptblock]$ReadSource, # Returns the original file as a single byte[].
+        [string[]]$AllowedRepository,
         [switch]$ReadSnapshots,
         [switch]$IncludeContent
     )
@@ -306,13 +311,19 @@ function Resolve-GovernanceConfig {
                 sourceIds = [Collections.Generic.List[string]]::new()
                 references = [Collections.Generic.List[object]]::new()
                 repository = $Repo; strategy = $Strategy; requestedRef = $Ref
-                revision = $null; path = $Path; sections = $null; status = 'configured'
+                revision = $null; path = $Path; sections = $null; conditionalCheckSections = $null; status = 'configured'
                 reason = $null; sha256 = $null; fields = $null
             }
             $Item.sourceIds.Add($Id)
             $Item.references.Add([pscustomobject]@{ id = $Id; strategy = $Strategy; ref = $Ref })
-            if ($Id -ceq 'forgottenlab') { $Item.sections = $script:BuiltinSections[$Name] }
+            if ($Id -ceq 'forgottenlab' -and $script:BuiltinSections.ContainsKey($Name)) {
+                $Item.sections = $script:BuiltinSections[$Name]
+                $Item.conditionalCheckSections = '7'
+            }
             if (-not $Path) { $Item.status = 'unavailable'; $Item.reason = 'module-path-missing'; [pscustomobject]$Item; continue }
+            if ($Strategy -ne 'snapshot' -and $PSBoundParameters.ContainsKey('AllowedRepository') -and $Repo -notin $AllowedRepository) {
+                $Item.status = 'unavailable'; $Item.reason = 'source-not-authorized'; [pscustomobject]$Item; continue
+            }
 
             if ($Strategy -eq 'snapshot') { $Item.revision = $Ref.ToLowerInvariant() }
             elseif ($ResolveRevision) {
@@ -341,7 +352,10 @@ function Resolve-GovernanceConfig {
             if ($Seen.ContainsKey($Identity)) {
                 $Seen[$Identity].sourceIds.Add($Id)
                 $Seen[$Identity].references.Add($Item.references[0])
-                if ($Item.sections) { $Seen[$Identity].sections = $Item.sections }
+                if ($Item.sections) {
+                    $Seen[$Identity].sections = $Item.sections
+                    $Seen[$Identity].conditionalCheckSections = $Item.conditionalCheckSections
+                }
                 continue
             }
             $Seen[$Identity] = $Item
@@ -396,7 +410,7 @@ function Resolve-GovernanceGitHubRevision {
     param([string]$Repository, [string]$Strategy, [string]$Ref)
     Assert-String $Repository $script:RepositoryPattern 'GitHub repository'
     if ($Strategy -ceq 'follow') {
-        Assert-String $Ref '^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}\z' 'Follow branch'
+        Assert-GovernanceRef $Strategy $Ref
         $Path = 'git/ref/heads/' + (($Ref -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
         $Result = Invoke-RestMethod -TimeoutSec 15 -MaximumRedirection 0 -Uri "https://api.github.com/repos/$Repository/$Path"
         if ($Result.ref -cne "refs/heads/$Ref" -or $Result.object.type -cne 'commit') { throw 'GitHub did not return the requested branch commit.' }
@@ -438,5 +452,140 @@ function Read-GovernanceGitHubFile {
     return ,$Bytes
 }
 
+function Resolve-GovernanceTask {
+    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    param(
+        [string]$Repository,
+        [string]$PullRequestBase,
+        [ValidateSet('git','issue','pullRequest','documentation','release','licensing')][string[]]$Module = @(),
+        [Parameter(Mandatory, ParameterSetName = 'Local')][string]$ConfigPath,
+        [Parameter(Mandatory, ParameterSetName = 'GitHub')][string]$ConfigRepository,
+        [Parameter(Mandatory, ParameterSetName = 'GitHub')][ValidateSet('follow','pin', IgnoreCase = $false)][string]$ConfigStrategy,
+        [Parameter(Mandatory, ParameterSetName = 'GitHub')][string]$ConfigRef,
+        [Parameter(Mandatory, ParameterSetName = 'GitHub')][string]$ConfigPathInRepository,
+        [string[]]$AllowedGitHubRepository = @(),
+        [scriptblock]$ResolveRevision = { Resolve-GovernanceGitHubRevision @args },
+        [scriptblock]$ReadSource = { Read-GovernanceGitHubFile @args },
+        [switch]$ReadSnapshots,
+        [switch]$IncludeContent,
+        [switch]$NoPrivateDefault
+    )
+    $Target = if ($PSBoundParameters.ContainsKey('PullRequestBase')) { $PullRequestBase } else { $Repository }
+    $Evidence = [ordered]@{
+        kind = $null; status = 'not-declared'; reason = $null; repository = $null; strategy = $null
+        requestedRef = $null; revision = $null; path = $null; sha256 = $null; read = $false; validated = $false
+    }
+    $Result = [pscustomobject]@{ target = $Target; status = 'not-applicable'; configuration = [pscustomobject]$Evidence; rules = $null; applied = $false }
+    if (-not $Module.Count) { return $Result }
+    Assert-String $Target $script:RepositoryPattern 'verified target repository'
+    foreach ($Repo in $AllowedGitHubRepository) { Assert-String $Repo $script:RepositoryPattern 'authorized GitHub repository' }
+
+    # A GitHub configuration and selected rules may use the same branch. Resolve it once per task.
+    $Revisions = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $ResolveOnce = {
+        param($Repo, $Strategy, $Ref)
+        $Key = "$Repo|$Strategy|$Ref"
+        if (-not $Revisions.ContainsKey($Key)) {
+            $Revisions[$Key] = & $ResolveRevision $Repo $Strategy $Ref
+        }
+        $Revisions[$Key]
+    }.GetNewClosure()
+    $Config = $null
+    $Directory = $null
+    if ($PSCmdlet.ParameterSetName -eq 'Default') {
+        if (-not $NoPrivateDefault -and $Target.StartsWith('forgottenlab/', [StringComparison]::OrdinalIgnoreCase)) {
+            $Config = New-GovernanceConfig
+            $Config.scope = @('forgottenlab/*')
+            $Config.defaults.mode = 'builtin'
+            $Evidence.kind = 'private-default'
+        }
+    }
+    else {
+        $Evidence.kind = $PSCmdlet.ParameterSetName.ToLowerInvariant()
+        $Evidence.status = 'configured'
+        $Bytes = $null
+        try {
+            if ($Evidence.kind -eq 'github') {
+                $Evidence.repository = $ConfigRepository.ToLowerInvariant()
+                $Evidence.strategy = $ConfigStrategy
+                $Evidence.requestedRef = $ConfigRef
+                $Evidence.path = $ConfigPathInRepository
+                Assert-String $ConfigRepository $script:RepositoryPattern 'configuration repository'
+                Assert-GovernanceRef $ConfigStrategy $ConfigRef
+                Assert-RelativePath $ConfigPathInRepository
+                if (-not $ConfigPathInRepository.EndsWith('.json', [StringComparison]::Ordinal)) { throw 'Expected a JSON configuration path.' }
+            }
+            else { $Evidence.path = $ConfigPath }
+        }
+        catch { $Evidence.status = 'invalid'; $Evidence.reason = 'invalid-config-location' }
+
+        if ($Evidence.status -eq 'configured') {
+            try {
+                if ($Evidence.kind -eq 'local') {
+                    $Path = Get-GovernanceLocalPath -Path $ConfigPath
+                    if ((Get-Item -LiteralPath $Path).Length -gt 1048576) { throw 'Configuration exceeds the size limit.' }
+                    $Bytes = [IO.File]::ReadAllBytes($Path)
+                    $Directory = [IO.Path]::GetDirectoryName($Path)
+                }
+                elseif ($ConfigRepository -notin $AllowedGitHubRepository) { $Evidence.reason = 'config-source-not-authorized' }
+                else {
+                    $Sha = & $ResolveOnce $Evidence.repository $ConfigStrategy $ConfigRef
+                    Assert-String $Sha $script:ShaPattern 'resolved commit'
+                    if ($ConfigStrategy -ceq 'pin' -and $Sha -ne $ConfigRef) { throw 'Pin mismatch.' }
+                    $Evidence.revision = $Sha.ToLowerInvariant()
+                    $Bytes = & $ReadSource $Evidence.repository $Evidence.revision $ConfigPathInRepository
+                }
+            }
+            catch { $Evidence.reason = 'config-source-unavailable' }
+            if ($Bytes -isnot [byte[]] -or $Bytes.Length -gt 1048576) {
+                $Evidence.status = 'unavailable'
+                if (-not $Evidence.reason) { $Evidence.reason = 'config-source-unavailable' }
+            }
+            else {
+                $Evidence.read = $true
+                $Evidence.sha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
+                try {
+                    $Config = ConvertFrom-GovernanceJson ($script:Utf8.GetString($Bytes).TrimStart([char]0xFEFF))
+                    Assert-GovernanceConfig $Config
+                    $Evidence.validated = $true
+                    $Evidence.status = 'validated'
+                }
+                catch { $Evidence.status = 'invalid'; $Evidence.reason = 'invalid-config-content' }
+            }
+        }
+        if (-not $Evidence.validated) {
+            $Result.status = $Evidence.status
+            $Result.configuration = [pscustomobject]$Evidence
+            return $Result
+        }
+    }
+
+    $Options = @{
+        Config = $Config; TargetRepository = $Target; Module = $Module
+        ConfigDirectory = $Directory; ReadSnapshots = ($ReadSnapshots -and $null -ne $Directory)
+        IncludeContent = $IncludeContent
+    }
+    if ($PSBoundParameters.ContainsKey('AllowedGitHubRepository')) {
+        $Options.AllowedRepository = $AllowedGitHubRepository
+        if ($AllowedGitHubRepository.Count) {
+            $Options.ResolveRevision = $ResolveOnce
+            $ReadRule = $ReadSource
+            if ($Evidence.kind -eq 'github') {
+                $ConfigFile = "$($Evidence.repository)|$($Evidence.revision)|$($Evidence.path)"
+                $ReadRule = {
+                    param($Repo, $Sha, $Path)
+                    if ("$Repo|$Sha|$Path" -ceq $ConfigFile) { return ,$Bytes }
+                    & $ReadSource $Repo $Sha $Path
+                }.GetNewClosure()
+            }
+            $Options.ReadSource = $ReadRule
+        }
+    }
+    $Result.configuration = [pscustomobject]$Evidence
+    $Result.rules = Resolve-GovernanceConfig @Options
+    $Result.status = $Result.rules.adoption
+    $Result
+}
+
 Export-ModuleMember -Function Get-GovernanceLocalPath, New-GovernanceConfig, Read-GovernanceConfig, Assert-GovernanceConfig,
-    Resolve-GovernanceConfig, Resolve-GovernanceGitHubRevision, Read-GovernanceGitHubFile
+    Resolve-GovernanceConfig, Resolve-GovernanceGitHubRevision, Read-GovernanceGitHubFile, Resolve-GovernanceTask

@@ -262,6 +262,7 @@ try {
         $Field = $Plan.modules[0].fieldDecisions[0]
         Check ($Plan.modules[0].status -eq 'configured' -and $Field.status -eq 'not-read' -and
             $Field.reason -eq 'override-source-not-read' -and $Field.overrideSourceId -eq 'team') 'configured-only preview does not infer a missing field'
+        Check (-not $Plan.applied -and -not ($Plan.modules | Where-Object applied)) 'unread fields stay unapplied at plan and module level'
         $Plan = Resolve-GovernanceConfig @ArgsForPlan -ResolveRevision $Resolver
         Check ($Plan.modules[0].status -eq 'resolved' -and $Plan.modules[0].fieldDecisions[0].status -eq 'not-read') 'revision lookup alone does not infer a missing field'
         foreach ($Case in @(

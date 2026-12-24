@@ -162,9 +162,9 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 ## 导出实验性 ForgottenLab 技能
 
-[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) 是共用维护源。ChatGPT 目标将技能和[插件清单及图标](plugins/forgottenlab-governance/)打成包含四个文件的 Agent Plugins ZIP，允许隐式调用。Codex 目标生成独立技能目录，关闭隐式调用。
+[`SKILL.md`](skills/forgottenlab-engineering/SKILL.md) 是共用入口。两个目标都包含按需加载的[运行说明](skills/forgottenlab-engineering/references/runtime.md)和 v1 配置 Schema。ChatGPT 目标同时包含[插件清单及图标](plugins/forgottenlab-governance/)，允许隐式调用。Codex 独立技能同时包含 PowerShell 解析入口，关闭隐式调用。
 
-当前实验仅提供 `forgottenlab-engineering`，按 ForgottenLab 自有项目的[中央工程规范](https://github.com/forgottenlab/.github/tree/main/docs/standards)执行核对。用户自定义来源及规则组合属于后续范围。客户端发现和模型调用需要按实际使用入口分别验证。
+私人候选 `0.2.0-phase.2` 提供 `forgottenlab-engineering`。显式采用的配置优先于可选默认项。未声明配置时，只有已核实的 ForgottenLab 目标才默认跟随[中央工程规范](https://github.com/forgottenlab/.github/tree/main/docs/standards)。贡献任务以 PR 的实际 base 仓库为准。ChatGPT 候选的场景验收及限制见下文。
 
 在仓库根目录使用 PowerShell 7.2 或更新版本。为两种产物分别指定一个新目录，其父目录应已存在，且位于仓库和技能发现位置之外。保留示例中的路径变量，便于在同一终端验证产物。
 
@@ -184,7 +184,7 @@ pwsh -NoProfile -File ./scripts/Export-GovernanceSkill.ps1 -Target CodexSkill -O
 
 ## 在本地配置治理规则
 
-使用 PowerShell 7.2 或更新版本维护自己持有的 `governance.json`。这个实验性命令用于预览任务可以采用哪些规则。ChatGPT 插件和 Codex 技能尚未读取此配置，现有 ForgottenLab 技能及导出仍按原方式工作。
+使用 PowerShell 7.2 或更新版本维护自己持有的 `governance.json`。配置命令可预览任务可能采用的规则。可以给候选技能明确指定配置位置，更新同一位置的文件后，后续任务按声明重新取得，无需重建插件。Follow 在相关任务中解析分支的当前提交，Pin 在改动引用前使用指定提交。
 
 在仓库根目录创建私有目录后，运行初始化问答。也可以通过 `-InputPath` 提供一份完整配置，由命令校验后保存。
 
@@ -224,6 +224,22 @@ pwsh -NoProfile -File ./scripts/Configure-Governance.ps1 Reset -Path $config -Wh
 `Validate` 执行完整配置校验。JSON Schema 检查结构，运行时还会检查重复键、来源引用、覆盖来源归属、Snapshot 文件映射，以及 `hybrid` 是否包含至少两个不同的来源 ID。重复 ID 可与另一个有效 ID 共存，不同 ID 也可以指向同一份物理文件。
 
 `explicit-override` 要求指定来源提供对应的结构化字段。指定来源不可用，或读取后确认缺少字段时，返回 `needs-review` 并保留其他候选值。尚未读取的预览会标记该字段为 `not-read`。来源文件 SHA-256 覆盖原始字节，包括 BOM 和换行符。提交 SHA、Git Blob SHA 和导出包摘要各自标识不同对象。
+
+### 为项目声明采用配置
+
+把以下一行复制到项目说明或当前任务，替换示例仓库和位置。Codex 请显式调用技能。在 ChatGPT 采用项目文件时，提供或挂载明确且同名无歧义的文件。只要目标仓库都属于配置的 `scope`，多个项目就可以声明同一配置位置。
+
+```text
+对 example-org/example-app 的工程治理，采用本地文件 ./governance.json（相对目标仓库根目录）。
+对 example-org/example-app 的工程治理，采用当前 ChatGPT 项目来源中我提供的 governance.json。
+对 example-org/example-app 的工程治理，采用 GitHub example-org/team-rules，Follow main，文件 config/governance.json。
+```
+
+Codex 候选可在文件和 GitHub 只读访问获准时使用包内 PowerShell 解析器。ChatGPT 候选提供运行说明，使用实际可访问的项目文件或已有授权的 GitHub 只读渠道。若无法核实完整配置或必需修订，相关判断需等待。缺少确定性校验时，模型辅助阅读只提供暂定预览。显式配置找不到、无效或范围不匹配时，跳过私人默认项。
+
+分别核对配置证据和规则证据。对于实际采用的规则，可查看仓库、提交、文件路径和相关条款。来源失联时继续处理独立事项。解析器和 `Preview` 都返回 `applied: false`。
+
+ChatGPT `0.2.0-phase.2` 的 E04-A 至 E04-D 裁决为 `PASS_WITH_LIMITATIONS`。有效配置读取、自定义来源与 Pin 修订选择、模块禁用和无效配置拒绝的可观察行为符合预期。E04-A 和 E04-B 的 PR 正文未完整保留固定双语标题。E04-B 未独立核对目标仓库的贡献约定。隐式调用、实际读取轨迹和零规则读取缺少完整原生证据。E04-E 无插件对照未执行。结论限于这些 ChatGPT 场景，Codex 模型行为和 GitHub 私库访问仍待验证。
 
 ## 🔐 私有源文件到公开快照
 
