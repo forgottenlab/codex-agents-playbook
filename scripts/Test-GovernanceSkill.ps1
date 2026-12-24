@@ -203,6 +203,10 @@ try {
         @{ Path = $SkillPath; Body = 'Contact fixture@example.invalid'; Failure = 'private value' },
         @{ Path = $SkillPath; Body = 'Path C:\private\fixture'; Failure = 'private value' },
         @{ Path = $SkillPath; Body = 'Path \\private-host\share'; Failure = 'private value' },
+        @{ Path = $SkillPath; Body = 'Path \\private-host\_share'; Failure = 'private value' },
+        @{ Path = $SkillPath; Body = 'Path \\?\UNC\private-host\share'; Failure = 'private value' },
+        @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"\\\\private-host\\_share"}'; Failure = 'private value' },
+        @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"\\\\?\\UNC\\private-host\\share"}'; Failure = 'private value' },
         @{ Path = (Join-Path $Source 'schemas/governance-config.schema.json'); Body = '{"example":"fixture@example.invalid"}'; Failure = 'private value' },
         @{ Path = $MarkPath; Body = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><script/></svg>'; Failure = 'Unexpected SVG element' }
     )) {

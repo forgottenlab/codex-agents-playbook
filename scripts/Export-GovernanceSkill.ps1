@@ -60,7 +60,9 @@ function Get-Sha256([byte[]]$Bytes) {
 function Assert-PublicText([string]$Text) {
     $Patterns = @(
         '(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://[^\s/@]+@',
-        '(?i)\b[a-z]:[\\/]|\\{2,}[a-z0-9][a-z0-9_.-]*\\+[a-z0-9]|(?<![\w:/])/(?:home|Users|root|mnt|tmp|etc)/',
+        '(?i)\b[a-z]:[\\/]|(?<![\w:/])/(?:home|Users|root|mnt|tmp|etc)/',
+        # Require a server and share so standalone escapes in the JSON Schema are not mistaken for UNC paths.
+        '(?i)\\{2,}(?:\?\\+UNC\\+)?\w[\w.-]*\\+[\w$.-]',
         '(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b',
         '(?i)\b(?:user|acct|account|org|workspace)[_-][a-z0-9]{8,}\b',
         '(?im)\b(?:password|token|api[_-]?key|secret|cookie|account[_-]?id)\s*[:=]\s*\S+',
