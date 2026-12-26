@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Record the 2026-12-25 RouteQuay ChatGPT README review as `LIMITED_ADOPTION_PASS` for the observable behavior in that scenario, with the existing E04 limitations preserved.
+
 - Route eligible governance tasks through an explicitly adopted v1 configuration before the private default. Update the `forgottenlab-governance` candidate to `0.2.0-phase.2` with shared on-demand references and a self-contained Codex resolver.
 - Record ChatGPT E04-A through E04-D as `PASS_WITH_LIMITATIONS` for observed configuration handling, custom sources, pinned revisions, disabled modules, and invalid configuration rejection. A and B omitted some fixed bilingual PR headings, and B did not independently verify the target repository's contribution rules. Native evidence for implicit invocation, actual read traces, and zero rule reads was incomplete. The E04-E control without the plugin was not run. Codex model behavior and private GitHub access remain unverified.
 

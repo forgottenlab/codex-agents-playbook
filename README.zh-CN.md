@@ -241,6 +241,14 @@ Codex 候选可在文件和 GitHub 只读访问获准时使用包内 PowerShell 
 
 ChatGPT `0.2.0-phase.2` 的 E04-A 至 E04-D 裁决为 `PASS_WITH_LIMITATIONS`。有效配置读取、自定义来源与 Pin 修订选择、模块禁用和无效配置拒绝的可观察行为符合预期。E04-A 和 E04-B 的 PR 正文未完整保留固定双语标题。E04-B 未独立核对目标仓库的贡献约定。隐式调用、实际读取轨迹和零规则读取缺少完整原生证据。E04-E 无插件对照未执行。结论限于这些 ChatGPT 场景，Codex 模型行为和 GitHub 私库访问仍待验证。
 
+#### RouteQuay 有限采用
+
+2026-12-25，ChatGPT `0.2.0-phase.2` 候选首次在真实项目中试用，裁决为 `LIMITED_ADOPTION_PASS`。现有 RouteQuay 项目保留全局指令和项目专属规则，以简短的技能采用声明和同源回退规则替换重复的中央规范。任务消息未显式调用插件，也未提供额外的治理 JSON 文件。
+
+任务只读审查根目录 README 的顶部布局、语言导航和徽章。对输出的独立复核确认，它识别了目标仓库和 `documentation` 模块，核实了 Follow 的实际修订，结合仓库自身约定与中央文档规范，核对了双语 README、依赖清单、许可证及 CI 工作流。输出区分了必行要求与柔性导航建议，并遵守只读边界。另行核对确认，公共组件中的 TypeScript、Node.js、许可证与静态徽章配色和目标仓库一致。依据见 [RouteQuay 实验修订](https://github.com/forgottenlab/RouteQuay/tree/0bd66d35ce8a5cfa0f3967d61644323bfa3ebc90)和[中央文档规范的实际修订](https://github.com/forgottenlab/.github/blob/fede57a0958cf2540ab86089d3d2742389141b21/docs/standards/DOCUMENTATION.zh-CN.md)。
+
+结论限于这个场景的可观察行为。插件隐式调用的原生轨迹、跨项目或模型的可靠性、徽章实际渲染和刷新、Codex 模型实际调用与遵循、私有 GitHub 规则来源仍待验证。未测量 Token、延迟或订阅用量节省。上文 E04 的全部限制仍适用。
+
 ## 🔐 私有源文件到公开快照
 
 ```text
