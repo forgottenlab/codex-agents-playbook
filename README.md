@@ -243,6 +243,14 @@ Check the configuration and rule evidence separately. For a rule actually used, 
 
 For ChatGPT `0.2.0-phase.2`, E04-A through E04-D received `PASS_WITH_LIMITATIONS`. Observable behavior matched expectations for reading valid configurations, selecting custom sources and pinned revisions, disabling modules, and rejecting invalid configurations. E04-A and E04-B omitted some fixed bilingual PR headings. E04-B did not independently verify the target repository's contribution rules. Native evidence for implicit invocation, actual read traces, and zero rule reads was incomplete. The E04-E control without the plugin was not run. These observations cover those ChatGPT scenarios. Codex model behavior and private GitHub access remain unverified.
 
+#### Limited adoption in RouteQuay
+
+On 2026-12-25, the first real-project trial of the ChatGPT `0.2.0-phase.2` candidate received `LIMITED_ADOPTION_PASS`. The existing RouteQuay project retained its global instructions and project-specific rules. A short skill adoption statement with a fallback to the same source replaced the duplicated central standards. The task message did not explicitly invoke the plugin or supply an additional governance JSON file.
+
+The read-only task reviewed the root README layout, language navigation, and badges. Independent review of the output confirmed that it identified the target and the `documentation` module, resolved the actual Follow revision, considered both repository requirements and the central documentation standard, and checked both READMEs, the dependency manifest, license, and CI workflows. It distinguished required rules from flexible navigation guidance and respected the read-only boundary. A separate check found that the shared component guidance for TypeScript, Node.js, the license, and static badge colors matched the repository. References: [RouteQuay at the reviewed commit](https://github.com/forgottenlab/RouteQuay/tree/0bd66d35ce8a5cfa0f3967d61644323bfa3ebc90) and [the central documentation standard at the resolved commit](https://github.com/forgottenlab/.github/blob/fede57a0958cf2540ab86089d3d2742389141b21/docs/standards/DOCUMENTATION.zh-CN.md).
+
+The result covers the observable behavior in this scenario. Native evidence of implicit plugin invocation, reliability across projects or models, live badge rendering and refresh, actual Codex model invocation and compliance, and private GitHub rule sources remain unverified. Token use, latency, and subscription usage savings were not measured. All E04 limitations above still apply.
+
 ## 🔐 Private source to public snapshot
 
 ```text
