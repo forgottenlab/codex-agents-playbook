@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Slim the ChatGPT v0.3 Global Core and six standalone project presets; keep the legacy companion as an alternative, consolidate repeated rules, and move detailed Codex handoff guidance to an optional reference. Regenerate copy blocks, text metrics and checksums. Behavior remains unverified.
+
 - Record the 2026-12-25 RouteQuay ChatGPT README review as `LIMITED_ADOPTION_PASS` for the observable behavior in that scenario, with the existing E04 limitations preserved.
 
 - Route eligible governance tasks through an explicitly adopted v1 configuration before the private default. Update the `forgottenlab-governance` candidate to `0.2.0-phase.2` with shared on-demand references and a self-contained Codex resolver.

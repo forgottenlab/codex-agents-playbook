@@ -156,7 +156,7 @@ Remove `-WhatIf` to install. Set `-TargetDirectory` to another Cursor home or a 
 
 ## 💬 Copy the ChatGPT instructions
 
-For a new setup, use [governance v0.3](chatgpt/governance-v0.3/COPY-READY.md). Global Core and the existing companion are alternative global instructions. If you want to keep or restore the original paired workflow, open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
+For a new setup, use [governance v0.3](chatgpt/governance-v0.3/COPY-READY.md) Global Core as the standalone global default. The existing companion is a legacy compatibility alternative; do not install both. If you want to keep or restore the original paired workflow, open [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt), select its entire contents and paste them into the ChatGPT custom-instructions field. Copy only the file contents. The file contains instructions without a surrounding explanation or code fence.
 
 The generator enforces this release's 5,000-character budget using conservative UTF-16 counting, including whitespace. The supplied source leaves room below that budget. Verify the field offered by your account; this repository does not test a live ChatGPT UI or change your account settings.
 

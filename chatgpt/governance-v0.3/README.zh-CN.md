@@ -16,7 +16,7 @@
 | [05 多仓库 Codex 协作](COPY-READY.md#05-multi-repository-work-with-codex) · [TXT](presets/05-multi-repository-codex.txt) | 协调多个仓库与组件决策 | 能区分各仓库 | 目标项目 → 项目说明 |
 | [06 Codex 工程研究](COPY-READY.md#06-engineering-research-with-codex) · [TXT](presets/06-research-codex.txt) | 研究问题需要仓库核验或受限实验 | 能界定问题，执行前确认权限 | 目标项目 → 项目说明 |
 
-默认使用只需按用途选一份，无需安装、上传来源、手动拼接或先读报告。Codex Minimal / Standard / Strict 单独控制执行客户端的规则强度。
+默认使用只需按用途选一份，无需安装、上传来源、手动拼接或先读报告。Global Core 是全局默认，保留[旧版配套指令](../custom-instructions.zh-CN.txt)作兼容入口，不叠加两份。Codex Minimal / Standard / Strict 单独控制执行客户端的规则强度。
 
 ## Customization · 自定义配置
 
@@ -41,12 +41,12 @@
 - **Reason**: 跨模块证据有冲突，需要读取仓库并追踪接口，适合 Astra 与 High。独立聊天可避免沿用设计者的预判。
 - **Conversation Name**: 模块兼容性 · 独立审查
 
-Native Action 按需采用。New 或 Fork 给出建议名称，Continue 或 Resume 默认保留原名。选主任务自然停顿时使用该端已确认的重命名菜单或快捷键。如单独提交 `/rename`，可能出现助手确认，随后先查看主任务进度。主任务只提交一次。Tab 可将预测草稿填入输入框，用户可直接审阅其范围、证据与授权。遇到范围变化、发布、删除等高风险事项，先核对授权再发送。仅复制下面的任务正文。
+Native Action 按需采用，与任务正文分开，主任务只提交一次。原常驻模块中的具体步骤已移到[按需选型与原生操作参考](CODEX-HANDOFF-REFERENCE.zh-CN.md)。仅复制下面的任务正文。
 
 > 只读检查已获准仓库中的模块接口与消费者接口。列出兼容性冲突、对应文件和仍缺的证据。
 
 ## 版本与验证
 
-本包派生自恢复后的个人 v0.3 试用候选。公开版仅修订 agent-collaboration 及包含它的 04、05、06，涉及命名与预测草稿。Global Core、其余模块、01–03 与来源模板沿用原试用文本及中文偏好，模板标题保留来源版本 v0.2。英文指南仅说明如何采用。v0.2 已完成七例探索性测试。v0.3 仅做静态验证，模型推荐、输出收敛和原生操作仍待针对性复验与实际观察。
+本包派生自恢复后的 v0.3 试用候选。本次修订移除轮次提醒、合并重复常驻条款，将详细选型与原生操作移到可选参考。每份预设独立保留通用约束，不依赖该参考或全局指令被自动加载。来源模板标题保留 v0.2。v0.2 曾完成七例探索性测试。本次为静态修改，不证明行为、按需读取、时延或 Token 节省；调整后的实际行为仍待验证。
 
 [Text metrics](TEXT-METRICS.json) · [SHA-256](SHA256SUMS.txt)

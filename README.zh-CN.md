@@ -154,7 +154,7 @@ pwsh -NoProfile -File .\scripts\Install-CodexAgents.ps1 `
 
 ## 💬 复制 ChatGPT 指令
 
-新配置可先从 [治理 v0.3](chatgpt/governance-v0.3/COPY-READY.md) 开始。Global Core 和既有配套指令是两种全局配置，选用其中一份。需要沿用或恢复原配套工作流时，打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
+新配置默认选用 [治理 v0.3](chatgpt/governance-v0.3/COPY-READY.md) 的 Global Core 作为普通聊天全局配置。既有配套指令仅作旧版兼容入口，不同时安装两份。需要沿用或恢复原配套工作流时，打开 [custom-instructions.zh-CN.txt](chatgpt/custom-instructions.zh-CN.txt)，全选文件内容并粘贴到 ChatGPT 自定义指令字段。只复制文件正文；文件没有外围说明或代码围栏。
 
 生成器按本次发布的 5,000 字符预算检查，使用包含空白的保守 UTF-16 计数。实际源文件留有余量。请核验自己账户提供的字段；本仓库不测试实时 ChatGPT 界面，也不修改账户设置。
 
