@@ -1,68 +1,74 @@
 [
   {
     "file": "COPY-READY.md",
-    "bytes": 51477,
-    "utf16_units": 20170,
-    "lines": 304
+    "bytes": 36328,
+    "utf16_units": 14768,
+    "lines": 231
+  },
+  {
+    "file": "CODEX-HANDOFF-REFERENCE.zh-CN.md",
+    "bytes": 4899,
+    "utf16_units": 1850,
+    "lines": 32
   },
   {
     "file": "GLOBAL-CORE-v0.3.txt",
-    "bytes": 2721,
-    "utf16_units": 963,
+    "bytes": 2479,
+    "utf16_units": 897,
     "lines": 9
   },
   {
     "file": "POLICY-MODULES.md",
-    "bytes": 14737,
-    "utf16_units": 5568,
-    "lines": 79
+    "bytes": 10109,
+    "utf16_units": 3903,
+    "lines": 55
   },
   {
     "file": "presets/01-general.txt",
-    "bytes": 2989,
-    "utf16_units": 1039,
+    "bytes": 2632,
+    "utf16_units": 920,
     "lines": 7
   },
   {
     "file": "presets/02-exploration-research.txt",
-    "bytes": 4392,
-    "utf16_units": 1554,
+    "bytes": 3747,
+    "utf16_units": 1339,
     "lines": 13
   },
   {
     "file": "presets/03-engineering-independent.txt",
-    "bytes": 4087,
-    "utf16_units": 1447,
-    "lines": 12
+    "bytes": 3490,
+    "utf16_units": 1248,
+    "lines": 11
   },
   {
     "file": "presets/04-engineering-codex.txt",
-    "bytes": 10634,
-    "utf16_units": 4003,
-    "lines": 49
+    "bytes": 6294,
+    "utf16_units": 2434,
+    "lines": 25
   },
   {
     "file": "presets/05-multi-repository-codex.txt",
-    "bytes": 11691,
-    "utf16_units": 4370,
-    "lines": 54
+    "bytes": 7351,
+    "utf16_units": 2801,
+    "lines": 30
   },
   {
     "file": "presets/06-research-codex.txt",
-    "bytes": 12117,
-    "utf16_units": 4538,
-    "lines": 55
+    "bytes": 7489,
+    "utf16_units": 2873,
+    "lines": 31
   },
   {
     "file": "README.md",
-    "bytes": 5229,
-    "utf16_units": 5205,
+    "bytes": 5131,
+    "utf16_units": 5111,
     "lines": 52
   },
   {
     "file": "README.zh-CN.md",
-    "bytes": 4792,
-    "utf16_units": 2739,
+    "bytes": 4613,
+    "utf16_units": 2680,
     "lines": 52
   },
   {

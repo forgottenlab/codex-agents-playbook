@@ -16,7 +16,7 @@ Open a configuration in the [copy-ready page](COPY-READY.md) and expand it, or o
 | [05 Multi-repository work with Codex](COPY-READY.md#05-multi-repository-work-with-codex) · [TXT](presets/05-multi-repository-codex.txt) | Coordinate components | Identify each participating repository | Project instructions |
 | [06 Engineering research with Codex](COPY-READY.md#06-engineering-research-with-codex) · [TXT](presets/06-research-codex.txt) | Investigate engineering questions | Scope the question and authorize any execution | Project instructions |
 
-Choose one preset by purpose. Default use requires no installer, uploaded source, manual assembly or research reading. Codex Minimal / Standard / Strict independently govern the execution client.
+Choose one preset by purpose. Default use requires no installer, uploaded source, manual assembly or research reading. Global Core is the global default; the [legacy companion](../custom-instructions.zh-CN.txt) remains a compatibility alternative, not an additional layer. Codex Minimal / Standard / Strict independently govern the execution client.
 
 ## Customization
 
@@ -41,12 +41,12 @@ Format example only. For a task requiring repository inspection, assume this mod
 - **Reason**: Conflicting evidence across modules requires repository access and multi-file reasoning. A fresh chat can review the design independently.
 - **Conversation Name**: Module compatibility review
 
-Native Action is optional. For New or Fork, suggest a name. Keep the title for Continue or Resume by default. Use a confirmed rename menu or shortcut at a natural pause. If using the separate `/rename` command, allow for an assistant confirmation and check the main task before continuing. Submit the task once. A Tab suggestion fills the composer with a draft. Review its scope, evidence and authority directly. Confirm authorization for scope changes, release, deletion or other high-risk actions before sending. Copy only the task below.
+Native Action is optional. Keep the main task separate from client operations and submit it once. See the [on-demand selection and native operation reference (Chinese)](CODEX-HANDOFF-REFERENCE.zh-CN.md) for details that formerly occupied the persistent collaboration module. Copy only the task below.
 
 > Read the module and consumer interfaces in the authorized checkout. Report compatibility conflicts with file references and identify missing evidence. Limit the review to reading the repository.
 
 ## Version and verification
 
-Public derivative of the recovered personal v0.3 trial candidate. The public edition revises agent-collaboration and presets 04–06 for naming and suggested drafts. Global Core, the other modules, presets 01–03 and source templates retain the trial wording. The runtime rules retain the Chinese response preference. The template heading retains its source revision v0.2. The English guide describes adoption. Seven exploratory cases ran on v0.2. Verification of v0.3 is static. Revised model choice, output scope and native actions await targeted checks and use.
+Public derivative of the recovered v0.3 trial candidate. This revision removes turn-count reminders, consolidates overlapping persistent clauses and moves detailed model selection and native operations to the optional reference. Each preset retains its common safeguards independently of that reference or global instructions. Source templates retain their v0.2 heading. Seven exploratory cases ran on v0.2. This revision is a static change, not proof of behavior, on-demand retrieval, latency or token savings; revised behavior remains to be validated.
 
 [Text metrics](TEXT-METRICS.json) · [SHA-256](SHA256SUMS.txt)
